@@ -245,7 +245,7 @@ E = [
 (2001, 0, -74.01, 40.71, "war", "September 11 attacks", "Terrorist attacks in the United States kill nearly 3,000 people.", "September 11 attacks"),
 (2004, 0, 95.85, 3.3, "disaster", "Indian Ocean tsunami", "An earthquake off Sumatra sends tsunamis across the Indian Ocean.", "2004 Indian Ocean earthquake and tsunami"),
 (2008, 0, -74.01, 40.7, "politics", "Global financial crisis", "A banking crisis spreads from the US to the world economy.", "2008 financial crisis"),
-(2010, 0, -104.99, 39.74, "culture", "Zara is born", "Zara arrives in Denver, Colorado. Years later, her dad builds this map for her.", ""),
+(2010, 0, -104.99, 39.74, "culture", "Zara is born", "Zara arrives in Denver, Colorado.", ""),
 (2011, 0, 142.37, 38.32, "disaster", "Tōhoku earthquake", "A huge earthquake and tsunami strike Japan, causing the Fukushima nuclear disaster.", "2011 Tōhoku earthquake and tsunami"),
 (2020, 0, 114.3, 30.59, "disaster", "COVID-19 pandemic", "A new coronavirus, first identified in Wuhan in late 2019, spreads worldwide.", "COVID-19 pandemic"),
 ]
