@@ -159,6 +159,7 @@ E = [
 (1805, 0, 16.76, 49.13, "war", "Battle of Austerlitz", "Napoleon defeats Austria and Russia in his most famous victory.", "Battle of Austerlitz"),
 (1810, 0, -100.93, 21.16, "politics", "Mexico's call for independence", "Miguel Hidalgo's Cry of Dolores starts Mexico's war of independence.", "Grito de Dolores"),
 (1812, 0, 37.62, 55.75, "war", "Napoleon invades Russia", "Napoleon reaches Moscow but loses most of his army on the retreat.", "French invasion of Russia"),
+(1812, 0, 9.49, 51.31, "culture", "Grimms' Fairy Tales", "The brothers Jacob and Wilhelm Grimm, who gathered the stories in Kassel, publish their first volume of folk tales, including Cinderella, Snow White, Rapunzel and Hansel and Gretel.", "Grimms' Fairy Tales"),
 (1815, 0, 4.41, 50.68, "war", "Battle of Waterloo", "Napoleon is finally defeated by Wellington and Blücher.", "Battle of Waterloo"),
 (1815, 0, 118.0, -8.25, "disaster", "Tambora erupts", "The largest eruption in recorded history causes a 'year without a summer'.", "1815 eruption of Mount Tambora"),
 (1816, 0, 31.4, -28.4, "politics", "Shaka becomes Zulu king", "Shaka builds the Zulu kingdom into a major power in southern Africa.", "Shaka"),
