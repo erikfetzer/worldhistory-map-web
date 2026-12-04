@@ -338,6 +338,13 @@ dialog.modal.wide { width: min(1060px, calc(100vw - 24px)); max-width: none; }
 .cdetail { display: grid; grid-template-columns: auto 1fr; gap: 22px; align-items: start; padding: 6px; }
 @media (max-width: 640px) { .cdetail { grid-template-columns: 1fr; } }
 .cdetail h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 22px; text-transform: none; letter-spacing: normal; color: var(--ink); }
+#dlg-features h3 { margin: 22px 0 10px; }
+.feats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .feats { grid-template-columns: 1fr; } }
+.feat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.feat h4 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 650; color: var(--ink); }
+.feat p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.feat .ftry { align-self: flex-start; margin-top: auto; font-size: 13px; }
 .cards-grid[hidden], #cardsDetail[hidden] { display: none; }
 @media (max-width: 640px) {
   .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 52vh; }
@@ -462,6 +469,7 @@ body.quiz-mode #cardToast { bottom: auto; top: 18px; }
       <button type="button" class="pill" id="openCompare" aria-pressed="false">Compare years</button>
     </div>
     <div class="links">
+      <button type="button" class="linkbtn" data-open="features">All features</button>
       <button type="button" class="linkbtn" data-open="resources">Resources &amp; sources</button>
       <button type="button" class="linkbtn" data-open="disclaimer">Disclaimer</button>
     </div>
@@ -550,6 +558,17 @@ body.quiz-mode #cardToast { bottom: auto; top: 18px; }
     <h2 id="toursTitle">Guided tours</h2>
     <p>Each tour moves the map and the timeline for you, with a short note at each stop. Pause or skip any time.</p>
     <div class="tour-list" id="tourList"></div>
+  </div>
+</dialog>
+
+<dialog class="modal wide" id="dlg-features" aria-labelledby="featuresTitle">
+  <div class="modal-inner">
+    <button type="button" class="close-x" data-close aria-label="Close">×</button>
+    <div class="kicker">Everything you can do</div>
+    <h2 id="featuresTitle">All features</h2>
+    <p>Who Ruled Earth? is an interactive map of every state's borders from 3400 BCE to today. Here's everything it can do, with a button to try each one.</p>
+    <h3>Explore the map</h3><div class="feats"><div class="feat"><h4>Timeline and playback</h4><p>Drag the slider to any year from 3400 BCE to 2024 CE, or press Play to watch borders change. Choose a speed and a play range (or your own start and end years), and turn on Loop to repeat it. Keyboard: Space plays or pauses, ← and → step one year, and Shift + ← or → jumps to the next border change.</p><button type="button" class="ftry" data-try="#playBtn">Press Play</button></div><div class="feat"><h4>Pan, zoom and click</h4><p>Drag to pan, scroll or pinch to zoom. Click any territory for its card: when it existed, its size, its rulers, capitals and key events from Wikidata, a rise-and-fall chart of its size over time, and its alliances or overlords that year. Clicking a state also collects its trading card.</p></div><div class="feat"><h4>Search</h4><p>Type a state's name in the search box (for example Roman, Mongol or Inca) to jump to it at its largest.</p></div><div class="feat"><h4>3D globe</h4><p>Switch between the flat map and a spinning globe. Drag to turn it, scroll or pinch to zoom. Everything else, from tours to compare mode, works on the globe too.</p><button type="button" class="ftry" data-try="#globeBtn">Switch to the globe</button></div><div class="feat"><h4>Who ruled here?</h4><p>Pick any spot (or right-click / long-press it) to see every state that ruled that place, in order, across 5,000 years.</p><button type="button" class="ftry" data-try="#pickSpot">Pick a spot</button></div><div class="feat"><h4>Largest empires</h4><p>A live ranking of the biggest states in the year you're viewing, with their sizes.</p><button type="button" class="ftry" data-try="#openLeaders">Show the ranking</button></div><div class="feat"><h4>Compare years</h4><p>Split the map in two and drag the divider to compare any two years side by side.</p><button type="button" class="ftry" data-try="#openCompare">Compare two years</button></div><div class="feat"><h4>Share links and clips</h4><p>Copy link saves the exact year, view and selection, so anyone opening it sees the same map. Record clip makes a short video of the play range with the year and headlines burned in.</p><button type="button" class="ftry" data-try="#shareLink">Copy a link to this view</button></div></div><h3>Layers you can turn on and off</h3><div class="feats"><div class="feat"><h4>Events</h4><p>Battles, revolutions, discoveries, inventions and disasters appear near their year, with a headline ticker while you play. About 230 are hand-picked; thousands more come from Wikidata. Filter by type with the colored buttons. Zoom in to see more.</p><button type="button" class="ftry" data-check="showEvents">Show events</button></div><div class="feat"><h4>Cities</h4><p>Major cities grow and shrink with their estimated population, using the names of the time (Constantinople, Edo). Zoom in to see smaller ones.</p><button type="button" class="ftry" data-check="showCities">Show cities</button></div><div class="feat"><h4>Routes and wonders</h4><p>Trade routes, roads and railways appear in the years they were used, with travelers moving along them: the Silk Road, Roman roads, Saharan caravans, Manila galleons and more. Wonders of the world pop up when they were built and vanish when they were lost, and the Great Wall grows. Click any of them for its story.</p><button type="button" class="ftry" data-check="showRoutes">Show routes and wonders</button></div><div class="feat"><h4>Seas and lakes</h4><p>Oceans, seas and lakes are named, using the names of the time where they changed (Mare Nostrum, Pontus Euxinus, German Ocean).</p><button type="button" class="ftry" data-check="showWater">Show water names</button></div><div class="feat"><h4>Alliances and overlords</h4><p>Dashed outlines show states tied together without being one country: vassals, allegiances, alliances and personal unions. Click an outline to learn about the relationship.</p><button type="button" class="ftry" data-check="showRel">Show alliances</button></div><div class="feat"><h4>Native lands</h4><p>Land the United States acquired from Native nations, treaty by treaty from 1784 to 1894, with links to each treaty. Today's reservations and First Nations reserves appear with Today's borders.</p><button type="button" class="ftry" data-check="showLands">Show Native lands</button></div><div class="feat"><h4>Today's borders</h4><p>Overlay today's countries, US states and Canadian provinces on any year to see how the past lines up with the present.</p><button type="button" class="ftry" data-check="showModern">Show today's borders</button></div></div><h3>Stories</h3><div class="feats"><div class="feat"><h4>Guided tours</h4><p>Short narrated stories that move the map for you: the rise and fall of Rome, Alexander, the Mongols, the Scramble for Africa and World War I.</p><button type="button" class="ftry" data-open="tours">Pick a tour</button></div><div class="feat"><h4>Famous journeys</h4><p>Follow Marco Polo, Ibn Battuta, Magellan and Elcano, Lewis and Clark, Darwin and Einstein stop by stop, with their route drawn and who ruled each place when they arrived.</p><button type="button" class="ftry" data-open="journeys">Pick a journey</button></div><div class="feat"><h4>Lifetime lens</h4><p>Enter a birth year (yours, a grandparent's or a famous person's) and watch the world change over that one lifetime, then see what disappeared, what appeared and what they lived through.</p><button type="button" class="ftry" data-open="lifetime">Try a lifetime</button></div></div><h3>Games</h3><div class="feats"><div class="feat"><h4>Daily quiz</h4><p>Five new questions every day, one per era: who ruled the highlighted land? Keep your streak going and share your score.</p><button type="button" class="ftry" data-try="#openQuiz">Play today's quiz</button></div><div class="feat"><h4>Border Guesser</h4><p>One state's borders alone on an empty map. Name it and guess the year for up to 1,000 points a round, 5,000 a game.</p><button type="button" class="ftry" data-try="#openGuess">Play Border Guesser</button></div><div class="feat"><h4>Empire trading cards</h4><p>Collect 150 cards (Legendary, Epic, Rare and Common) by exploring the map, playing the games and taking tours. A collection link moves your cards to another device.</p><button type="button" class="ftry" data-try="#openCards">See my cards</button></div></div><h3>Sound</h3><div class="feats"><div class="feat"><h4>Soundtrack</h4><p>Turn on Sound and press Play: every state that appears plays a note (bigger states play lower, placed left or right by where they are on the map), states that end fade out, and a bell marks each new century.</p><button type="button" class="ftry" data-try="#soundBtn">Turn on sound</button></div></div>
+    <p class="muted" style="margin-top:18px">Where the data comes from and its limits: see <button type="button" class="linkbtn" data-open="resources">Resources &amp; sources</button> and the <button type="button" class="linkbtn" data-open="disclaimer">Disclaimer</button>.</p>
   </div>
 </dialog>
 
@@ -793,7 +812,7 @@ body.quiz-mode #cardToast { bottom: auto; top: 18px; }
     <label class="check"><input type="checkbox" id="showLands"> <span class="land-swatch" aria-hidden="true"></span>Native lands (US cessions)</label>
     <label class="check"><input type="checkbox" id="showModern"> <span class="dash-swatch" aria-hidden="true"></span>Today's borders</label>
   </div>
-  <div class="credit">Borders: <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a> (Seshat), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplified for web · Events: hand-picked + <a href="https://www.wikidata.org/">Wikidata</a> · Native lands: USDA Forest Service, US Census, NRCan · Cities: <a href="https://doi.org/10.1038/sdata.2016.34">Reba et al. 2016</a> (CC BY 4.0) · <button type="button" class="linkbtn" id="crumbLink">Analytics: off</button> · <span class="for-zara">Built by Dad for Zara</span></div>
+  <div class="credit">Borders: <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a> (Seshat), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplified for web · Events: hand-picked + <a href="https://www.wikidata.org/">Wikidata</a> · Native lands: USDA Forest Service, US Census, NRCan · Cities: <a href="https://doi.org/10.1038/sdata.2016.34">Reba et al. 2016</a> (CC BY 4.0) · <button type="button" class="linkbtn" data-open="features">All features</button> · <button type="button" class="linkbtn" id="crumbLink">Analytics: off</button> · <span class="for-zara">Built by Dad for Zara</span></div>
 </div>
 
 <script>
@@ -3507,6 +3526,17 @@ body.quiz-mode #cardToast { bottom: auto; top: 18px; }
     });
   }
   $("openGuess").onclick = startGuess;
+  // "All features": each Try button closes the guide and starts that feature
+  $("dlg-features").addEventListener("click", (e) => {
+    const b = e.target.closest(".ftry"); if (!b) return;
+    $("dlg-features").close();
+    track("features_try", { what: b.dataset.try || b.dataset.check || b.dataset.open });
+    setTimeout(() => {
+      if (b.dataset.try) { const el = document.querySelector(b.dataset.try); if (el) el.click(); }
+      else if (b.dataset.check) { const cb = $(b.dataset.check); if (cb && !cb.checked) cb.click(); toast(`${b.textContent.replace(/^Show /, "")} on`); }
+    }, 120);
+  });
+
 
   // =====================================================================
   // Empire trading cards: collected in this browser; a backup link restores them anywhere
