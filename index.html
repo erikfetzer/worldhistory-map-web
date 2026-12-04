@@ -48,9 +48,34 @@
 html, body { height: 100%; margin: 0; }
 body { background: var(--void); color: var(--ink); font-family: var(--font-body); font-size: 14px; overflow: hidden; }
 #map { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.life-form { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 10px; align-items: end; margin-top: 10px; }
+.life-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.life-form input { width: 100%; box-sizing: border-box; }
+@media (max-width: 640px) { .life-form { grid-template-columns: 1fr 1fr; } .life-form label:first-child, .life-form button { grid-column: 1 / -1; } }
+.life-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.life-presets button { font-size: 13px; }
+#lifeHud { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 6; display: flex; align-items: baseline; gap: 12px; padding: 10px 14px 10px 18px; background: var(--panel); border: 1px solid var(--brass); border-radius: 999px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); backdrop-filter: blur(8px); white-space: nowrap; }
+#lifeHud[hidden] { display: none; }
+#lifeHudName { font-family: var(--font-display); font-size: 18px; font-weight: 650; }
+#lifeHudAge { font-family: var(--font-display); font-size: 26px; color: var(--brass); font-variant-numeric: tabular-nums; }
+#lifeHudYear { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+#lifeHud button { border: none; background: none; color: var(--muted); font-size: 20px; min-height: 0; padding: 0 4px; }
+@media (max-width: 760px) { #lifeHud { top: 64px; gap: 8px; padding: 8px 10px 8px 14px; } #lifeHudName { font-size: 15px; } #lifeHudAge { font-size: 20px; } }
+.life-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 16px; }
+.life-stats div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.life-stats b { display: block; font-family: var(--font-display); font-size: 24px; color: var(--brass); }
+.life-stats span { font-size: 12px; color: var(--muted); }
+.life-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 640px) { .life-cols, .life-stats { grid-template-columns: 1fr; } }
+.life-cols h3 { margin: 0 0 6px; font-size: 14px; }
+.life-cols ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.55; }
+.life-cols .yr { color: var(--muted); font-variant-numeric: tabular-nums; }
+.life-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+#fx { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.route-swatch { display: inline-block; width: 16px; height: 0; border-top: 2px dashed #e6c27a; vertical-align: middle; margin-right: 2px; }
 #map.dragging { cursor: grabbing; }
 button, select, input { font: inherit; color: inherit; }
-button, select, input[type="number"], input[type="search"] {
+button, select, input[type="number"], input[type="search"], .life-form input[type="text"] {
   background: rgba(255,255,255,0.06); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-height: 34px;
 }
 button { cursor: pointer; }
@@ -105,6 +130,7 @@ select option { background: #16222d; }
 
 .brand .links { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; }
 .linkbtn { background: none; border: none; padding: 0; min-height: 0; color: var(--brass); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: inherit; }
+.credit .linkbtn { color: inherit; font-size: inherit; }
 .linkbtn:hover { color: var(--ink); }
 
 dialog.modal { width: min(620px, calc(100% - 32px)); max-height: min(80vh, 760px); padding: 0; border: 1px solid var(--line); border-top: 3px solid var(--brass); border-radius: 12px; background: #111b25; color: var(--ink); box-shadow: 0 30px 80px rgba(0,0,0,0.55); }
@@ -358,6 +384,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     <div class="feature-row">
       <button type="button" class="pill" data-open="tours">Tours</button>
       <button type="button" class="pill" data-open="journeys">Journeys</button>
+      <button type="button" class="pill" data-open="lifetime">Lifetime lens</button>
       <button type="button" class="pill" id="openQuiz">Daily quiz</button>
       <button type="button" class="pill" id="pickSpot" aria-pressed="false" title="Or right-click / long-press any spot">Who ruled here?</button>
       <button type="button" class="pill" id="openLeaders" aria-pressed="false">Largest empires</button>
@@ -455,6 +482,36 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
   </div>
 </dialog>
 
+<dialog class="modal" id="dlg-lifetime" aria-labelledby="lifeTitle">
+  <div class="modal-inner">
+    <button type="button" class="close-x" data-close aria-label="Close">×</button>
+    <div class="kicker">Lifetime lens</div>
+    <h2 id="lifeTitle">Watch the world change in one lifetime</h2>
+    <p>Enter a birth year, yours, a grandparent's or anyone's, and the map plays through that life with an age counter, then sums up what changed.</p>
+    <form id="lifeForm" class="life-form">
+      <label>Name <input type="text" id="lifeName" maxlength="40" placeholder="Grandma" autocomplete="off"></label>
+      <label>Born <input type="number" id="lifeBorn" required min="-3400" max="2024" placeholder="1945"></label>
+      <label>Until <input type="number" id="lifeEnd" min="-3400" max="2024" placeholder="today"></label>
+      <button type="submit" class="primary">Play this lifetime</button>
+    </form>
+    <p class="muted" style="margin:10px 0 6px">Or try a famous life:</p>
+    <div class="life-presets" id="lifePresets"></div>
+    <p class="muted" style="font-size:12px;margin-top:12px">Names you type stay in your browser. Use negative years for BCE.</p>
+  </div>
+</dialog>
+
+<dialog class="modal" id="dlg-lifesum" aria-labelledby="lifeSumTitle">
+  <div class="modal-inner">
+    <button type="button" class="close-x" data-close aria-label="Close">×</button>
+    <div class="kicker" id="lifeSumKicker">Lifetime lens</div>
+    <h2 id="lifeSumTitle"></h2>
+    <div id="lifeSumBody"></div>
+    <div class="life-actions"><button type="button" class="primary" id="lifeReplay">Replay</button> <button type="button" id="lifeCopy">Copy link to the start</button> <button type="button" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<div id="lifeHud" aria-live="polite" hidden><span id="lifeHudName"></span><b id="lifeHudAge"></b><span id="lifeHudYear"></span><button type="button" id="lifeStop" aria-label="Stop the lifetime">×</button></div>
+
 <dialog class="modal" id="dlg-journeys" aria-labelledby="journeysTitle">
   <div class="modal-inner">
     <button type="button" class="close-x" data-close aria-label="Close">×</button>
@@ -498,6 +555,8 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     <p>City populations are historians' estimates, often rough and sometimes centuries apart. A city appears only around years with an estimate, so a missing city may simply lack data. Names follow the period for well-known renamings (Constantinople, Edo, Leningrad); otherwise the modern name is used.</p>
     <h3>Native lands</h3>
     <p>The hatched areas show land the United States acquired from Native nations by treaty, act of Congress or executive order between 1784 and 1894, as mapped by Charles C. Royce in 1899 and digitized by the USDA Forest Service. Each area disappears at the date of its cession. They show the US government's record, not each nation's own understanding of its homeland: many cessions were made under pressure or force, territories often overlapped, and land outside the shaded areas was not empty. Before 1784 and outside the United States, these lands were home to Native nations for thousands of years. Today's reservations and trust lands (US Census Bureau) and First Nations reserves and settlement lands (Natural Resources Canada) appear in green with Today's borders.</p>
+    <h3>Routes and wonders are sketches</h3>
+    <p>Trade routes, roads and the Great Wall are drawn by hand as simplified main lines between known places, with approximate start and end years. Real travelers used many branches, and most routes rose and faded gradually. Wonders appear in the year they were built (often approximate) and disappear when they were destroyed or abandoned. The Great Wall's Ming section is shown growing in from both ends between 1368 and 1644 as an illustration, not a building record.</p>
     <h3>Events</h3>
     <p>About 230 headline events were chosen and written for this site. Thousands more come from Wikidata, picked by how many language editions of Wikipedia cover them. That favours well-documented events, so some regions and eras are better covered than others. Locations are where an event happened or where a treaty was signed; ancient dates are often approximate.</p>
     <h3>Not a statement on any dispute</h3>
@@ -507,8 +566,8 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     <h3>Privacy</h3>
     <p>Every visit is counted by Vercel Web Analytics, which uses no cookies and doesn't identify you: it records the page, a rough location and your browser type.</p>
     <p>When you open a territory's details, your browser asks Wikipedia and Wikidata for its summary, rulers and events. Quiz results are saved only in your browser.</p>
-    <p>If you click "Accept all empires", the site also loads Google Analytics, which sets cookies to count visits and see how the map is used. If you choose "No thanks" or close the note, Google Analytics never loads. Either way, your browser stores one small flag so the note stays closed. There are no ads, and nothing is sold. Clicking a Wikipedia or Wikidata link takes you to those sites, which have their own policies.</p>
-    <p><button type="button" class="linkbtn" id="resetConsent">Change my cookie choice</button></p>
+    <p>Google Analytics is off unless you turn it on. If you open "Analytics" in the footer and click "Accept all empires", the site also loads Google Analytics, which sets cookies to count visits and see how the map is used. Your browser then stores one small flag to remember the choice; "No thanks" turns it off again. There are no ads, and nothing is sold. Clicking a Wikipedia or Wikidata link takes you to those sites, which have their own policies.</p>
+    <p><button type="button" class="linkbtn" id="resetConsent">Change my analytics choice</button></p>
     <h3>No warranty</h3>
     <p>Provided as is, for curiosity and learning. For research, check the original sources.</p>
     <div class="foot"><button type="button" data-close>Got it</button></div>
@@ -538,6 +597,11 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     <ul>
       <li>About 230 headline events, hand-picked and written for this site, each linked to its Wikipedia article.</li>
       <li><a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>: famous battles, sieges, treaties, revolutions, expeditions and disasters with a date and a place, ranked by how many Wikipedia language editions cover them. Refreshed monthly.</li>
+    </ul>
+    <h3>Routes, wonders and the lifetime lens</h3>
+    <ul>
+      <li>About 20 trade routes, roads and railways and about 30 wonders, compiled for this site from standard histories, each linked to its Wikipedia article. Coordinates are approximate.</li>
+      <li>The lifetime lens counts polities in Cliopatria and picks events from the hand-picked list above.</li>
     </ul>
     <h3>Native lands</h3>
     <ul>
@@ -629,6 +693,8 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     <label class="check"><input type="checkbox" id="showRel"> Alliances &amp; overlords</label>
     <span class="sep"></span>
     <div class="group">
+      <button type="button" id="soundBtn" aria-pressed="false" title="Hear empires rise and fall as you play the timeline">♪ Sound</button>
+      <button type="button" id="globeBtn" aria-pressed="false" title="Switch between the flat map and a 3D globe">◐ Globe</button>
       <button type="button" id="shareLink" title="Copy a link to this exact view">Copy link</button>
       <button type="button" id="recBtn" title="Record the play range as a video">● Record clip</button>
     </div>
@@ -636,11 +702,12 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     <label class="check"><input type="checkbox" id="showEvents" checked> Events</label>
     <div class="ev-types" id="evTypes" aria-label="Event types"></div>
     <label class="check"><input type="checkbox" id="showCities" checked> <span class="city-swatch" aria-hidden="true"></span>Cities</label>
+    <label class="check"><input type="checkbox" id="showRoutes" checked> <span class="route-swatch" aria-hidden="true"></span>Routes &amp; wonders</label>
     <label class="check"><input type="checkbox" id="showWater" checked> <span class="water-swatch" aria-hidden="true">≈</span>Seas &amp; lakes</label>
     <label class="check"><input type="checkbox" id="showLands"> <span class="land-swatch" aria-hidden="true"></span>Native lands (US cessions)</label>
     <label class="check"><input type="checkbox" id="showModern"> <span class="dash-swatch" aria-hidden="true"></span>Today's borders</label>
   </div>
-  <div class="credit">Borders: <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a> (Seshat), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplified for web · Events: hand-picked + <a href="https://www.wikidata.org/">Wikidata</a> · Native lands: USDA Forest Service, US Census, NRCan · Cities: <a href="https://doi.org/10.1038/sdata.2016.34">Reba et al. 2016</a> (CC BY 4.0) · <span class="for-zara">Built by Dad for Zara</span></div>
+  <div class="credit">Borders: <a href="https://github.com/Seshat-Global-History-Databank/cliopatria">Cliopatria</a> (Seshat), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, simplified for web · Events: hand-picked + <a href="https://www.wikidata.org/">Wikidata</a> · Native lands: USDA Forest Service, US Census, NRCan · Cities: <a href="https://doi.org/10.1038/sdata.2016.34">Reba et al. 2016</a> (CC BY 4.0) · <button type="button" class="linkbtn" id="crumbLink">Analytics: off</button> · <span class="for-zara">Built by Dad for Zara</span></div>
 </div>
 
 <script>
@@ -701,6 +768,8 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
   const objName = Object.keys(borders.objects)[0];
   const fc = topojson.feature(borders, borders.objects[objName]);
   const land = topojson.feature(landTopo, landTopo.objects.land);
+  let landLite = null; // 1:110m coastline for frames drawn while the globe is moving
+  fetch("land-lite.json").then(r => r.json()).then(t => { landLite = topojson.feature(t, t.objects.land); }).catch(() => {});
 
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function colorFor(name) {
@@ -761,8 +830,14 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
 
   // ---------- projection & geometry cache ----------
   let W = 0, H = 0, dpr = 1;
-  const projection = d3.geoNaturalEarth1();
-  const geoPath = d3.geoPath(projection);
+  const flatProj = d3.geoNaturalEarth1(), globeProj = d3.geoOrthographic().clipAngle(90).precision(0.5);
+  let projection = flatProj, globeOn = false, globeRot = [-20, -25], projGen = 0;
+  let geoPath = d3.geoPath(projection);
+  // a point on the far side of the globe is hidden
+  function projVis(ll) {
+    if (globeOn && d3.geoDistance(ll, [-globeRot[0], -globeRot[1]]) > 1.53) return null;
+    return projection(ll);
+  }
   let spherePath, landPath, gratPath;
   const graticule = d3.geoGraticule10();
 
@@ -792,8 +867,12 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     return null;
   }
   function ensure(o) {
-    if (o.path) return o;
-    if (!o.checked) { fixWinding(o.f); o.checked = true; }
+    if (o.path && o.gen === projGen) return o;
+    if (!o.checked) {
+      fixWinding(o.f); o.checked = true;
+      if (o.f.geometry.type === "MultiPolygon") o.parts = o.f.geometry.coordinates.map(poly => { const pf = { type: "Feature", geometry: { type: "Polygon", coordinates: poly } }; return { pf, terr: territoryOf(pf) }; });
+    }
+    o.gen = projGen;
     const p = new Path2D();
     d3.geoPath(projection, p)(o.f);
     o.path = p;
@@ -806,11 +885,9 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     if (o.f.geometry.type === "MultiPolygon") {
       let best = null, ba = -1, bestAny = null, baAny = -1;
       const subs = new Map();
-      for (const poly of o.f.geometry.coordinates) {
-        const pf = { type: "Feature", geometry: { type: "Polygon", coordinates: poly } };
+      for (const { pf, terr } of o.parts) {
         const a = geoPath.area(pf);
         if (a > baAny) { baAny = a; bestAny = pf; }
-        const terr = territoryOf(pf);
         if (terr) {
           const cur = subs.get(terr.name);
           if (!cur || a > cur.area) subs.set(terr.name, { name: terr.name, area: a, centroid: geoPath.centroid(pf) });
@@ -833,7 +910,11 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     const dockH = document.querySelector(".dock").offsetHeight + 24;
     document.documentElement.style.setProperty("--dockH", (dockH - 8) + "px");
     const availH = Math.max(200, H - dockH);
-    if (W <= 760 && availH > W * 0.7) {
+    if (globeOn) {
+      const top = W <= 760 ? 70 : 20, size = Math.min(W - 24, availH - top - 8);
+      globeProj.rotate(globeRot).scale(size / 2).translate([W / 2, top + (availH - top) / 2]);
+      projection = globeProj;
+    } else if (W <= 760 && availH > W * 0.7) {
       // tall phone screen: fill the height, centre on Afro-Eurasia, let the sides run off-screen (pan to see them)
       const top = 70, h = Math.max(160, availH - top - 8);
       projection.rotate([-30, 0]).fitSize([h * 1.95, h], { type: "Sphere" });
@@ -842,16 +923,40 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     } else {
       projection.rotate([0, 0]).fitExtent([[12, 12], [W - 12, availH]], { type: "Sphere" });
     }
+    if (compare) { compare.x = Math.min(compare.x, W); }
+    if (routesReady) sizeFx();
+    reproject();
+    sizeSpark();
+    draw();
+  }
+  // rebuild every cached shape for the current projection (also called on each globe rotation)
+  var routesReady;
+  let fastFrame = false;
+  const NO_BOUNDS = [[-Infinity, -Infinity], [Infinity, Infinity]];
+  function reproject(fast) {
+    projGen++;
+    fastFrame = !!fast;
+    geoPath = d3.geoPath(projection);
     spherePath = new Path2D(); d3.geoPath(projection, spherePath)({ type: "Sphere" });
-    landPath = new Path2D(); d3.geoPath(projection, landPath)(land);
+    landPath = new Path2D(); d3.geoPath(projection, landPath)(fast && landLite ? landLite : land);
+    if (fast) {
+      // shapes only: label anchors and hit boxes wait until the globe stops moving
+      if (lakesGeo) { lakesPath = new Path2D(); d3.geoPath(projection, lakesPath)(lakesGeo); }
+      const fastList = compare ? visible.concat(compare.visibleB || []) : visible;
+      for (const o of fastList) { if (!o.checked) ensure(o); const pth = new Path2D(); d3.geoPath(projection, pth)(o.f); o.path = pth; o.bounds = NO_BOUNDS; o.gen = -1; }
+      if (disputed) buildDisputed();
+      gratPath = new Path2D(); d3.geoPath(projection, gratPath)(graticule);
+      if (routesReady) buildRoutes();
+      hatch = null;
+      return;
+    }
     if (lakesGeo) { lakesPath = new Path2D(); d3.geoPath(projection, lakesPath)(lakesGeo); }
     if (disputed) buildDisputed();
     gratPath = new Path2D(); d3.geoPath(projection, gratPath)(graticule);
-    for (const o of feats) o.path = null;
-    if (compare) { compare.x = Math.min(compare.x, W); compare.visibleB = listFor(compare.yearB); }
-    buildModern(); buildLands(); hatch = null;
-    sizeSpark();
-    draw();
+    for (const o of visible) ensure(o);
+    if (compare) compare.visibleB = listFor(compare.yearB);
+    if (routesReady) buildRoutes();
+    hatch = null;
   }
 
   // ---------- state ----------
@@ -903,6 +1008,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
   }
   function buildModern() {
     if (!modern) return;
+    modern.gen = projGen;
     modern.innerPath = new Path2D(); d3.geoPath(projection, modern.innerPath)(modern.inner);
     modern.outerPath = new Path2D(); d3.geoPath(projection, modern.outerPath)(modern.outer);
     if (modern.adminInner) {
@@ -999,7 +1105,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     const hit = (b) => boxes.some(q => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]));
     for (const { c, p } of list) {
       if (shown >= limit) break;
-      const pt = projection(c.ll); if (!pt) continue;
+      const pt = projVis(c.ll); if (!pt) continue;
       const sx = pt[0] * k + transform.x, sy = pt[1] * k + transform.y;
       if (sx < xmin + 2 || sx > xmax - 2 || sy < 0 || sy > H) continue;
       const r = Math.max(2.3, Math.min(5.5, 1 + 1.25 * Math.log10(p / 4000)));
@@ -1092,7 +1198,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     let shown = 0;
     for (const { e, d, w } of list) {
       if (shown >= limit) break;
-      const pt = projection(e.ll); if (!pt) continue;
+      const pt = projVis(e.ll); if (!pt) continue;
       const sx = pt[0] * k + transform.x, sy = pt[1] * k + transform.y;
       if (sx < xmin + 4 || sx > xmax - 4 || sy < 4 || sy > H - 4) continue;
       const sz = e.cur ? 6.5 : 5.5;
@@ -1146,6 +1252,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
   }
   function buildLands() {
     if (!lands) return;
+    lands.gen = projGen;
     for (const o of [...lands.cessions, ...lands.reserves]) {
       if (!o.fixed) { if (d3.geoArea(o.f) > 2 * Math.PI) { const g = o.f.geometry, rev = p => p.map(r => r.slice().reverse()); g.coordinates = g.type === "Polygon" ? rev(g.coordinates) : g.coordinates.map(rev); } o.fixed = true; }
       o.path = new Path2D(); d3.geoPath(projection, o.path)(o.f);
@@ -1418,9 +1525,14 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     requestAnimationFrame(() => { drawQueued = false; drawNow(); });
   }
   function drawNow() {
-    cityHits = []; eventHits = [];
+    cityHits = []; eventHits = []; if (routesReady) wonderHits = [];
+    if (!fastFrame) {
+      if (modern && showModern && modern.gen !== projGen) buildModern();
+      if (lands && (showLands || showModern) && lands.gen !== projGen) buildLands();
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = C.void; ctx.fillRect(0, 0, W, H);
+    if (globeOn) drawAtmosphere();
     if (compare) {
       const dx = Math.round(compare.x);
       drawScene(visible, [0, 0, dx, H], year);
@@ -1430,6 +1542,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
       drawScene(visible, null, year);
     }
     drawPins();
+    if (routesReady) kickFx();
   }
   function drawScene(list, clip, sceneYear) {
     ctx.save();
@@ -1477,6 +1590,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
       ctx.setLineDash([]);
     }
     drawLandAreas(sceneYear, k, inView);
+    if (routesReady) drawRoutes(sceneYear, k);
     const qt = quizTarget();
     if (qt && qt.path) {
       ctx.strokeStyle = "rgba(10,18,25,0.9)"; ctx.lineWidth = 5 / k; ctx.stroke(qt.path);
@@ -1487,6 +1601,12 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     }
     if (selected && list.includes(selected)) {
       ctx.strokeStyle = C.brass; ctx.lineWidth = 2.4 / k; ctx.stroke(selected.path);
+    }
+    if (globeOn) { // soft light from the upper left, darker limb: reads as a ball, not a disc
+      const [cx, cy] = projection.translate(), r = projection.scale();
+      const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r * 1.02);
+      g.addColorStop(0, "rgba(255,248,230,0.10)"); g.addColorStop(0.55, "rgba(255,248,230,0)"); g.addColorStop(1, "rgba(0,6,12,0.45)");
+      ctx.fillStyle = g; ctx.fill(spherePath);
     }
     ctx.strokeStyle = "rgba(233,228,216,0.18)"; ctx.lineWidth = 1 / k; ctx.stroke(spherePath);
     if (showModern && modern) {
@@ -1505,7 +1625,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const boxes = [];
-    const cand = (quiz ? (quiz.revealed && qt ? [qt] : []) : list).filter(o => !o.rel && o.centroid && isFinite(o.centroid[0])).sort((a, b) => b.labelArea - a.labelArea);
+    const cand = fastFrame ? [] : (quiz ? (quiz.revealed && qt ? [qt] : []) : list).filter(o => !o.rel && o.centroid && isFinite(o.centroid[0])).sort((a, b) => b.labelArea - a.labelArea);
     for (const o of cand) {
       const sx = o.centroid[0] * k + transform.x, sy = o.centroid[1] * k + transform.y;
       if (sx < -50 || sx > W + 50 || sy < -20 || sy > H + 20) continue;
@@ -1568,8 +1688,9 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     }
     drawWater(boxes, sceneYear);
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    drawLandLabels(sceneYear, k, boxes);
+    if (!fastFrame) drawLandLabels(sceneYear, k, boxes);
     drawEvents(sceneYear, boxes, clip);
+    if (routesReady) drawWonders(sceneYear, boxes, clip);
     drawCities(sceneYear, boxes, clip);
 
     // today's country names: small italic caps, fitted around the historical labels
@@ -1654,6 +1775,8 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     year = y;
     slider.value = y;
     if (typeof tickerStep === "function") tickerStep(prevYear, y);
+    if (soundOn) soundStep(prevYear, y);
+    if (life) updateLifeHud();
     const [n, era] = fmt(y);
     $("yearLabel").innerHTML = `${n}<small>${era}</small>`;
     computeVisible();
@@ -1671,7 +1794,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     drawSpark();
     draw();
   }
-  slider.addEventListener("input", () => { pause(); tourHold(); setYear(+slider.value, +slider.value - year); writeHash(); });
+  slider.addEventListener("input", () => { pause(); tourHold(); if (life) stopLifetime(); setYear(+slider.value, +slider.value - year); writeHash(); });
 
   function nextChange(dir) {
     if (dir > 0) { const c = changes.find(c => c > year); return c ?? MAX_Y; }
@@ -1705,16 +1828,18 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
   const playBtn = $("playBtn"), speedSel = $("speed");
   function play() {
     if (playing) return;
+    if (life) stopLifetime();
     stopTour();
     if (year >= rangeTo || year < rangeFrom) setYear(rangeFrom, 1);
     playing = true; last = performance.now(); acc = 0;
     playBtn.textContent = "❚❚ Pause"; $("miniPlay").textContent = "❚❚"; $("miniPlay").setAttribute("aria-label", "Pause");
+    if (soundOn) setDrone(true);
     requestAnimationFrame(tick);
   }
   function pause() {
     if (rec && !rec.stopping && playing) { stopRecording(); return; }
     if (!playing) return;
-    playing = false; playBtn.textContent = "▶ Play"; $("miniPlay").textContent = "▶"; $("miniPlay").setAttribute("aria-label", "Play"); writeHash();
+    playing = false; if (soundOn && !life) setDrone(false); playBtn.textContent = "▶ Play"; $("miniPlay").textContent = "▶"; $("miniPlay").setAttribute("aria-label", "Play"); writeHash();
   }
   function tick(ts) {
     if (!playing) return;
@@ -1753,11 +1878,469 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
   phone.addEventListener?.("change", (e) => setCollapsed(e.matches));
 
   // ---------- zoom & interaction ----------
+  let gestureTot = [0, 0];
+  const globeCentered = (k) => { const [cx, cy] = globeProj.translate(); return d3.zoomIdentity.translate(cx, cy).scale(k).translate(-cx, -cy); };
   const zoom = d3.zoom().scaleExtent([1, 40])
-    .on("start", (e) => { if (e.sourceEvent && e.sourceEvent.type !== "wheel") canvas.classList.add("dragging"); })
-    .on("zoom", (e) => { transform = e.transform; draw(); })
+    .on("start", (e) => { gestureTot = [0, 0]; if (e.sourceEvent && e.sourceEvent.type !== "wheel") canvas.classList.add("dragging"); })
+    .on("zoom", (e) => {
+      if (!globeOn) { transform = e.transform; draw(); return; }
+      const k = e.transform.k, c = globeCentered(k), se = e.sourceEvent;
+      if (se && /move/.test(se.type)) {
+        // d3 reports the total drag since the gesture began; turn the new part of it into rotation
+        const tot = [e.transform.x - c.x, e.transform.y - c.y], dx = tot[0] - gestureTot[0], dy = tot[1] - gestureTot[1];
+        gestureTot = tot;
+        if (Math.abs(k - transform.k) < 1e-6) rotateGlobe(dx, dy);
+      }
+      transform = c; canvas.__zoom = c;
+      scheduleReproject();
+    })
     .on("end", () => canvas.classList.remove("dragging"));
   const sel = d3.select(canvas).call(zoom).on("dblclick.zoom", null);
+
+
+
+  // ---------- soundtrack: empires as notes ----------
+  // A state that appears plays a pluck (bigger states play lower notes, panned by longitude);
+  // one that ends plays a soft falling tone; a quiet bell marks each new century; a drone hums while playing.
+  let soundOn = false, actx = null, master = null, wet = null, drone = null;
+  const birthsAt = new Map(), deathsAt = new Map();
+  for (const [name, sp] of spans) {
+    if (name.startsWith("(") || sp.rows[0].rel) continue;
+    const peak = Math.max(...sp.rows.map(o => +o.p.Area || 0));
+    const rec = { name, sp, peak };
+    if (sp.from > MIN_Y) (birthsAt.get(sp.from) || birthsAt.set(sp.from, []).get(sp.from)).push(rec);
+    if (sp.to < MAX_Y) (deathsAt.get(sp.to) || deathsAt.set(sp.to, []).get(sp.to)).push(rec);
+  }
+  // C major pentatonic, C3 to E6
+  const PENTA = [130.81, 146.83, 164.81, 196.0, 220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.26, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+  const noteFor = (area) => { const l = Math.log10(Math.max(1000, area)); const f = Math.min(1, Math.max(0, (l - 3) / 4.4)); return PENTA[Math.round((1 - f) * (PENTA.length - 1))]; };
+  const panFor = (rec) => {
+    if (rec.pan == null) { try { rec.pan = Math.max(-1, Math.min(1, d3.geoCentroid(rec.sp.rows[0].f)[0] / 120)); } catch (e) { rec.pan = 0; } }
+    return rec.pan;
+  };
+  function initAudio() {
+    if (actx) return;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = 0.55; master.connect(actx.destination);
+    // a short generated reverb so notes ring a little
+    const len = actx.sampleRate * 2.2, ir = actx.createBuffer(2, len, actx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    const conv = actx.createConvolver(); conv.buffer = ir;
+    wet = actx.createGain(); wet.gain.value = 0.35; wet.connect(conv); conv.connect(master);
+  }
+  function voice(freq, pan, opts) {
+    const t = actx.currentTime + (opts.delay || 0);
+    const g = actx.createGain(), p = actx.createStereoPanner ? actx.createStereoPanner() : null;
+    const o1 = actx.createOscillator(), o2 = actx.createOscillator();
+    o1.type = opts.type || "triangle"; o2.type = "sine";
+    o1.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq * 2, t);
+    if (opts.glide) { o1.frequency.exponentialRampToValueAtTime(freq * opts.glide, t + opts.decay); o2.frequency.exponentialRampToValueAtTime(freq * 2 * opts.glide, t + opts.decay); }
+    const g2 = actx.createGain(); g2.gain.value = opts.shimmer ?? 0.18;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(opts.vol, t + (opts.attack || 0.006));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + opts.decay);
+    o1.connect(g); o2.connect(g2); g2.connect(g);
+    let out = g; if (p) { p.pan.value = pan; g.connect(p); out = p; }
+    out.connect(master); out.connect(wet);
+    o1.start(t); o2.start(t); o1.stop(t + opts.decay + 0.05); o2.stop(t + opts.decay + 0.05);
+  }
+  function setDrone(on) {
+    if (!actx) return;
+    const t = actx.currentTime;
+    if (on && !drone) {
+      const g = actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 1.5);
+      const f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 520; f.connect(g); g.connect(master); g.connect(wet);
+      const oscs = [65.41, 98.0, 130.81].map((hz, i) => { const o = actx.createOscillator(); o.type = i === 1 ? "triangle" : "sawtooth"; o.frequency.value = hz; o.detune.value = (i - 1) * 4; o.connect(f); o.start(); return o; });
+      const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 180; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+      drone = { g, oscs: [...oscs, lfo] };
+    } else if (!on && drone) {
+      const d = drone; drone = null;
+      d.g.gain.cancelScheduledValues(t); d.g.gain.setValueAtTime(Math.max(0.0001, d.g.gain.value), t); d.g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+      d.oscs.forEach(o => o.stop(t + 1.3));
+    }
+  }
+  function soundStep(prev, y) {
+    if (!soundOn || !actx || y <= prev || y - prev > 400) return;
+    const moving = playing || (tour && tour.animating) || (typeof life !== "undefined" && life);
+    if (!moving) return;
+    let births = [], deaths = [];
+    for (let yy = prev + 1; yy <= y; yy++) { const b = birthsAt.get(yy); if (b) births.push(...b); const d = deathsAt.get(yy - 1); if (d) deaths.push(...d); }
+    births.sort((a, b) => b.peak - a.peak); deaths.sort((a, b) => b.peak - a.peak);
+    births.slice(0, 4).forEach((r, i) => voice(noteFor(r.peak), panFor(r), { vol: r.peak > 1e6 ? 0.22 : 0.13, decay: r.peak > 1e6 ? 2.4 : 1.3, delay: i * 0.07 }));
+    deaths.slice(0, 2).forEach((r, i) => voice(noteFor(r.peak) / 2, panFor(r), { type: "sine", vol: r.peak > 1e6 ? 0.16 : 0.08, attack: 0.04, decay: 1.8, glide: 0.94, shimmer: 0.05, delay: 0.03 + i * 0.11 }));
+    if (Math.floor(y / 100) !== Math.floor(prev / 100)) voice(2093, 0, { type: "sine", vol: 0.035, decay: 2.5, shimmer: 0.3 });
+  }
+  function setSound(on) {
+    soundOn = on;
+    if (on) { initAudio(); if (actx && actx.state === "suspended") actx.resume(); }
+    const b = $("soundBtn"); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "♪ Sound on" : "♪ Sound";
+    setDrone(on && (playing || (typeof life !== "undefined" && !!life)));
+    if (on && actx) voice(523.25, 0, { vol: 0.08, decay: 1.2 });
+    track("sound_toggle", { on });
+  }
+  $("soundBtn").onclick = () => setSound(!soundOn);
+
+  // ---------- trade routes & wonders ----------
+  // kind: caravan (land trade), sea, road, river, rail. `lines` are [lon, lat] waypoints; years are when the route was in use.
+  // `still: true` draws the route without moving travelers.
+  const ROUTES = [
+    { id: "silk", name: "Silk Road", kind: "caravan", from: -130, to: 1450, wiki: "Silk Road",
+      text: "Caravans carried silk, spices, paper and ideas across Asia between China and the Mediterranean. Few traders went the whole way; goods passed from merchant to merchant at oasis cities like Kashgar and Samarkand.",
+      lines: [[[108.94, 34.34], [103.83, 36.06], [100.45, 38.93], [98.5, 39.75], [94.66, 40.14], [89.19, 42.95], [82.95, 41.7], [75.99, 39.47], [72.79, 40.53], [66.96, 39.65], [64.42, 39.77], [61.84, 37.66], [59.6, 36.3], [54.35, 36.15], [48.5, 34.8], [44.58, 33.09], [40.15, 34.45], [38.27, 34.55], [36.16, 36.2]],
+              [[94.66, 40.14], [89.5, 39.5], [84.0, 37.1], [79.92, 37.11], [76.0, 38.8], [75.99, 39.47]]] },
+    { id: "maritime", name: "Maritime Silk Road", kind: "sea", from: -100, to: 1500, wiki: "Maritime Silk Road",
+      text: "Monsoon winds carried ships between China, Southeast Asia, India, Arabia and East Africa. Silk and porcelain went west; pepper, cotton, incense and horses moved along the same sea lanes.",
+      lines: [[[113.26, 23.13], [112.5, 20.0], [110.5, 12.0], [105.5, 5.5], [104.2, 1.4], [102.25, 2.19], [98.5, 5.6], [90.0, 6.5], [80.2, 5.6], [76.5, 8.0], [75.78, 11.25], [66.0, 14.5], [54.0, 13.5], [45.03, 12.78], [43.4, 12.6], [40.0, 17.0], [36.6, 22.2], [35.48, 23.91]],
+              [[75.78, 11.25], [67.0, 20.5], [58.6, 23.6], [56.46, 26.7], [52.0, 27.3], [48.6, 29.6]],
+              [[45.03, 12.78], [51.3, 11.9], [49.0, 6.0], [45.34, 2.05], [39.67, -4.05], [39.52, -8.95]]] },
+    { id: "incense", name: "Incense Route", kind: "caravan", from: -700, to: 200, wiki: "Incense trade route",
+      text: "Camel caravans brought frankincense and myrrh from southern Arabia to the Mediterranean, enriching cities like Ma'rib and Petra along the way.",
+      lines: [[[47.0, 15.4], [45.33, 15.43], [44.13, 17.49], [42.0, 19.5], [39.83, 21.42], [39.6, 24.47], [37.9, 26.6], [36.5, 28.4], [35.44, 30.33], [34.46, 31.5]]] },
+    { id: "royal", name: "Persian Royal Road", kind: "road", from: -500, to: -330, wiki: "Royal Road",
+      text: "Built by the Persian king Darius I, it ran about 2,700 km from Sardis to Susa. Royal messengers with fresh horses at relay stations could cover it in about nine days.",
+      lines: [[[28.04, 38.49], [31.0, 39.0], [33.5, 39.5], [35.48, 38.73], [38.3, 37.9], [41.0, 37.2], [43.15, 36.36], [44.0, 36.19], [45.5, 34.5], [48.25, 32.19]]] },
+    { id: "rome", name: "Roman roads", kind: "road", from: -312, to: 476, wiki: "Roman roads",
+      text: "Rome built about 80,000 km of paved roads so armies, officials and trade could move fast. The Via Appia, begun in 312 BCE, was the first great one; many modern roads still follow their routes.",
+      lines: [[[12.5, 41.9], [14.25, 41.08], [14.78, 41.13], [17.24, 40.47], [17.94, 40.64]],
+              [[12.5, 41.9], [12.65, 42.55], [12.9, 43.1], [13.02, 43.84], [12.57, 44.06], [11.34, 44.49], [10.93, 44.65], [9.69, 45.05]],
+              [[12.5, 41.9], [11.2, 42.4], [10.4, 43.72], [8.93, 44.4], [7.27, 43.7], [4.63, 43.68], [3.0, 43.18], [2.83, 41.98], [1.25, 41.12], [-0.38, 39.47]],
+              [[4.63, 43.68], [4.83, 45.76], [4.04, 47.8], [4.03, 49.26], [2.3, 50.3], [1.61, 50.73]],
+              [[19.45, 41.32], [20.8, 41.11], [22.94, 40.64], [25.9, 40.85], [28.98, 41.01]]] },
+    { id: "trunk", name: "Grand Trunk Road", kind: "road", from: -300, to: 2024, wiki: "Grand Trunk Road",
+      text: "One of Asia's oldest and longest roads, linking Bengal to Afghanistan. The Mauryan Empire built an early version; Sher Shah Suri rebuilt it in the 1540s, and it is still a highway today.",
+      lines: [[[90.6, 23.65], [88.36, 22.57], [86.9, 23.8], [85.14, 25.6], [83.0, 25.32], [80.33, 26.45], [78.0, 27.18], [77.21, 28.61], [76.78, 30.73], [75.85, 30.9], [74.35, 31.55], [72.3, 33.6], [71.58, 34.0], [69.2, 34.53]]] },
+    { id: "amber", name: "Amber Road", kind: "caravan", from: -100, to: 400, wiki: "Amber Road",
+      text: "Amber from the Baltic coast was carried south to the Roman Empire, where it was prized for jewelry and charms.",
+      lines: [[[18.65, 54.35], [18.08, 51.76], [17.0, 50.0], [16.9, 48.1], [15.6, 46.6], [13.37, 45.77]]] },
+    { id: "sahara", name: "Trans-Saharan trade", kind: "caravan", from: 300, to: 1600, wiki: "Trans-Saharan trade",
+      text: "Camel caravans crossed the Sahara carrying salt, cloth and horses south and gold, ivory and enslaved people north. The trade made the empires of Ghana, Mali and Songhai rich.",
+      lines: [[[-4.27, 31.27], [-4.9, 26.5], [-4.95, 23.65], [-3.6, 19.5], [-3.0, 16.77]],
+              [[13.18, 32.9], [13.9, 25.9], [12.92, 18.69], [10.5, 14.5], [8.52, 12.0]],
+              [[31.24, 30.04], [28.0, 27.5], [25.5, 25.5], [18.5, 21.0], [14.2, 13.5]]] },
+    { id: "viking", name: "Varangian route", kind: "river", from: 800, to: 1100, wiki: "Trade route from the Varangians to the Greeks",
+      text: "Norse traders, the Varangians, sailed and hauled their boats along Russia's rivers from the Baltic to the Black Sea and Constantinople, trading furs, amber and slaves for silver and silk.",
+      lines: [[[18.05, 59.33], [22.0, 59.6], [26.5, 59.8], [30.3, 59.9], [31.0, 60.6], [32.4, 60.1], [31.27, 58.52], [31.2, 56.5], [30.6, 54.8], [30.5, 52.4], [30.52, 50.45], [32.3, 48.0], [32.6, 46.6], [31.5, 45.2], [29.7, 43.3], [28.98, 41.01]]] },
+    { id: "hansa", name: "Hanseatic League", kind: "sea", from: 1250, to: 1600, wiki: "Hanseatic League",
+      text: "A league of merchant towns led by Lübeck controlled trade in the North Sea and Baltic, moving fish, grain, furs, timber, wax and cloth between Bruges, London and Novgorod.",
+      lines: [[[-0.1, 51.5], [1.8, 51.6], [3.22, 51.21], [4.0, 53.2], [7.5, 54.2], [8.5, 57.5], [10.8, 57.9], [12.0, 56.0], [11.5, 54.5], [10.69, 53.87], [13.5, 54.6], [16.5, 55.5], [18.3, 57.64], [21.0, 57.4], [24.1, 56.95], [22.5, 59.0], [26.0, 59.8], [28.6, 59.9], [31.27, 58.52]]] },
+    { id: "teahorse", name: "Tea Horse Road", kind: "caravan", from: 700, to: 1950, wiki: "Tea Horse Road",
+      text: "Mule caravans and porters carried bricks of tea from Yunnan and Sichuan over high mountain passes to Tibet, coming back with Tibetan horses.",
+      lines: [[[100.97, 22.79], [100.23, 25.6], [100.23, 26.87], [99.7, 27.83], [98.9, 28.5], [97.17, 29.65], [94.36, 29.65], [91.1, 29.65]],
+              [[103.0, 29.98], [101.96, 30.05], [99.0, 30.0], [97.17, 29.65]]] },
+    { id: "canal", name: "Grand Canal", kind: "river", from: 1293, to: 2024, wiki: "Grand Canal (China)",
+      text: "The world's longest canal, about 1,800 km. Begun as separate canals as early as the 5th century BCE, it was joined into one waterway to Beijing by 1293 to carry rice from the south to the capital.",
+      lines: [[[120.16, 30.27], [120.6, 31.3], [119.4, 32.4], [119.0, 33.6], [117.2, 34.3], [116.59, 35.41], [115.7, 36.85], [116.3, 38.0], [117.2, 39.13], [116.4, 39.9]]] },
+    { id: "inca", name: "Inca road system", kind: "road", from: 1438, to: 1533, wiki: "Inca road system",
+      text: "The Qhapaq Ñan ran about 40,000 km through the Andes, with rope bridges, stairways and relay runners who could carry a message 240 km in a day.",
+      lines: [[[-78.47, -0.18], [-78.6, -2.9], [-79.2, -5.2], [-78.5, -7.16], [-77.5, -9.5], [-76.2, -11.8], [-74.2, -13.16], [-71.97, -13.53], [-70.0, -15.5], [-68.15, -16.5], [-66.0, -19.6], [-67.0, -24.0], [-68.5, -27.5], [-70.65, -33.45]],
+              [[-71.97, -13.53], [-73.5, -12.6], [-76.9, -12.05]]] },
+    { id: "carreira", name: "Portuguese India route", kind: "sea", from: 1498, to: 1800, wiki: "Portuguese India Armadas",
+      text: "After Vasco da Gama reached India in 1498, yearly Portuguese fleets sailed around Africa to Goa and back, a voyage of six months or more each way.",
+      lines: [[[-9.14, 38.72], [-17.0, 28.5], [-24.0, 15.0], [-25.0, 0.0], [-22.0, -20.0], [0.0, -33.0], [18.4, -35.0], [30.0, -32.0], [40.7, -15.0], [45.0, -8.0], [55.0, 2.0], [66.0, 10.0], [73.8, 15.5]]] },
+    { id: "galleon", name: "Manila galleons", kind: "sea", from: 1565, to: 1815, wiki: "Manila galleon",
+      text: "Spanish galleons crossed the Pacific once or twice a year for 250 years, carrying Mexican silver to Manila and Chinese silk and porcelain back to Acapulco.",
+      lines: [[[-99.9, 16.85], [-110.0, 14.5], [-140.0, 13.0], [-170.0, 13.0], [160.0, 13.5], [144.75, 13.45], [130.0, 13.5], [120.98, 14.6]],
+              [[120.98, 14.6], [125.0, 17.0], [140.0, 36.0], [170.0, 39.0], [-150.0, 39.0], [-128.0, 38.0], [-118.0, 31.0], [-108.0, 22.0], [-99.9, 16.85]]] },
+    { id: "flota", name: "Spanish treasure fleets", kind: "sea", from: 1566, to: 1790, wiki: "Spanish treasure fleet",
+      text: "Convoys of armed ships gathered at Havana each year to carry silver and gold from Mexico and Peru across the Atlantic to Seville.",
+      lines: [[[-96.13, 19.2], [-90.0, 22.5], [-82.38, 23.13], [-79.5, 25.5], [-75.0, 32.0], [-55.0, 37.0], [-28.0, 38.5], [-15.0, 37.5], [-6.3, 36.53]],
+              [[-75.55, 10.4], [-79.0, 14.0], [-83.5, 19.0], [-82.38, 23.13]]] },
+    { id: "atlantic", name: "Atlantic slave trade", kind: "sea", from: 1520, to: 1866, still: true, wiki: "Atlantic slave trade",
+      text: "European traders forcibly carried about 12.5 million enslaved Africans across the Atlantic to the Americas. Around 2 million died on the voyage, known as the Middle Passage.",
+      lines: [[[-3.0, 53.4], [-11.0, 40.0], [-17.4, 14.67], [-8.0, 4.5], [-1.35, 5.08], [3.4, 6.4]],
+              [[-17.4, 14.67], [-35.0, 13.0], [-61.0, 14.0], [-77.0, 18.0]],
+              [[3.4, 6.4], [-15.0, -5.0], [-38.5, -12.97]],
+              [[13.23, -8.84], [-15.0, -14.0], [-43.17, -22.9]]] },
+    { id: "oregon", name: "Oregon Trail", kind: "caravan", from: 1836, to: 1869, wiki: "Oregon Trail",
+      text: "About 400,000 settlers crossed 3,500 km of plains and mountains in covered wagons, a journey of four to six months, through the lands of many Native nations.",
+      lines: [[[-94.42, 39.09], [-96.7, 40.0], [-98.99, 40.64], [-101.5, 41.1], [-103.65, 41.83], [-104.56, 42.21], [-106.5, 42.6], [-108.9, 42.35], [-110.6, 42.1], [-112.45, 43.03], [-114.7, 42.6], [-116.98, 43.8], [-118.3, 45.4], [-121.18, 45.6], [-122.6, 45.36]]] },
+    { id: "pacificrr", name: "First Transcontinental Railroad", kind: "rail", from: 1869, to: 2024, wiki: "First transcontinental railroad",
+      text: "Finished at Promontory Summit, Utah, in 1869. Built largely by Chinese and Irish laborers, it cut the trip across the United States from months to about a week.",
+      lines: [[[-95.94, 41.26], [-98.34, 40.92], [-100.77, 41.13], [-104.82, 41.14], [-106.3, 41.3], [-109.2, 41.6], [-111.97, 41.22], [-112.55, 41.62], [-114.0, 41.0], [-117.7, 40.97], [-119.8, 39.53], [-120.2, 39.33], [-121.49, 38.58]]] },
+    { id: "transsib", name: "Trans-Siberian Railway", kind: "rail", from: 1916, to: 2024, wiki: "Trans-Siberian Railway",
+      text: "The longest railway in the world, about 9,300 km from Moscow to Vladivostok across seven time zones. The full route opened in 1916.",
+      lines: [[[37.62, 55.75], [43.94, 56.33], [49.66, 58.6], [56.25, 58.0], [60.6, 56.84], [65.53, 57.15], [73.37, 54.99], [82.9, 55.0], [92.87, 56.01], [104.3, 52.29], [107.6, 51.83], [113.5, 52.03], [120.0, 53.0], [127.53, 50.26], [135.07, 48.48], [133.0, 45.0], [131.9, 43.12]]] },
+  ];
+  // [name, lon, lat, built, gone (null = still standing), importance 1 (world famous) to 3, note, Wikipedia title]
+  const WONDERS = [
+    ["Stonehenge", -1.826, 51.179, -3000, null, 1, "Built in stages over about 1,500 years; its stones line up with the midsummer sunrise.", "Stonehenge"],
+    ["Great Pyramid of Giza", 31.134, 29.979, -2560, null, 1, "Tomb of the pharaoh Khufu, the tallest building in the world for about 3,800 years and the only Ancient Wonder still standing.", "Great Pyramid of Giza"],
+    ["Mohenjo-daro", 68.138, 27.329, -2500, -1700, 2, "One of the largest cities of the Indus Valley Civilization, with brick houses, drains and a great public bath. It was abandoned around 1700 BCE and rediscovered in the 1920s.", "Mohenjo-daro"],
+    ["Ziggurat of Ur", 46.103, 30.963, -2100, null, 2, "A huge stepped temple built by the Sumerian king Ur-Nammu.", "Ziggurat of Ur"],
+    ["Abu Simbel", 31.626, 22.337, -1264, null, 2, "Temples carved into a cliff for Ramesses II. In the 1960s they were cut apart and moved uphill to escape a new dam's lake.", "Abu Simbel"],
+    ["Temple of Artemis", 27.364, 37.95, -550, 401, 2, "One of the Seven Wonders of the Ancient World, rebuilt after an arsonist burned it in 356 BCE.", "Temple of Artemis"],
+    ["Parthenon", 23.726, 37.972, -438, null, 1, "Temple of Athena on the Acropolis of Athens, a symbol of classical Greece.", "Parthenon"],
+    ["Statue of Zeus at Olympia", 21.63, 37.638, -435, 425, 3, "A 12-metre statue of gold and ivory, one of the Seven Wonders. It was lost in the 5th century CE.", "Statue of Zeus at Olympia"],
+    ["Mausoleum at Halicarnassus", 27.424, 37.038, -350, 1494, 3, "The tomb of Mausolus, so grand that it gave us the word mausoleum. Earthquakes toppled it and crusaders reused its stones.", "Mausoleum at Halicarnassus"],
+    ["Colossus of Rhodes", 28.227, 36.451, -280, -226, 2, "A bronze statue of the sun god Helios about 33 metres tall. An earthquake knocked it down after only 54 years.", "Colossus of Rhodes"],
+    ["Lighthouse of Alexandria", 29.885, 31.214, -280, 1323, 2, "One of the tallest structures of the ancient world, guiding ships into Alexandria's harbor for over 1,500 years until earthquakes ruined it.", "Lighthouse of Alexandria"],
+    ["Terracotta Army", 109.279, 34.384, -210, null, 2, "About 8,000 clay soldiers buried with China's first emperor, Qin Shi Huang. Rediscovered by farmers in 1974.", "Terracotta Army"],
+    ["Petra", 35.444, 30.322, 1, null, 2, "The Nabataean city carved into rose-red cliffs; its famous Treasury dates to about the 1st century CE.", "Petra"],
+    ["Colosseum", 12.492, 41.89, 80, null, 1, "Rome's great amphitheater, which held about 50,000 spectators for gladiator fights and public shows.", "Colosseum"],
+    ["Pyramid of the Sun", -98.844, 19.692, 200, null, 2, "The largest building in Teotihuacan, one of the biggest cities in the world around 500 CE.", "Pyramid of the Sun"],
+    ["Hagia Sophia", 28.98, 41.009, 537, null, 1, "Built by the Byzantine emperor Justinian, it had the world's largest dome for nearly a thousand years.", "Hagia Sophia"],
+    ["Tikal", -89.624, 17.222, 732, null, 3, "Temple I, built for the Maya king Jasaw Chan K'awiil, rises 47 metres above the jungle.", "Tikal Temple I"],
+    ["Borobudur", 110.204, -7.608, 825, null, 2, "The world's largest Buddhist temple, built in Java with about 2,600 stone relief panels.", "Borobudur"],
+    ["Chichén Itzá", -88.569, 20.683, 1000, null, 2, "The Maya city's pyramid, El Castillo, casts a shadow like a serpent down its stairs at the equinoxes.", "Chichen Itza"],
+    ["Angkor Wat", 103.867, 13.412, 1150, null, 1, "Built for the Khmer king Suryavarman II, it is the largest religious monument in the world.", "Angkor Wat"],
+    ["Alhambra", -3.588, 37.176, 1238, null, 2, "Palace and fortress of the Nasrid sultans of Granada, the last Muslim kingdom in Spain.", "Alhambra"],
+    ["Moai of Rapa Nui", -109.35, -27.112, 1250, null, 2, "Nearly 1,000 giant stone heads carved by the people of Easter Island.", "Moai"],
+    ["Great Zimbabwe", 30.933, -20.268, 1300, null, 2, "Stone city of a trading kingdom whose walls were built without mortar.", "Great Zimbabwe"],
+    ["Notre-Dame de Paris", 2.35, 48.853, 1345, null, 2, "Gothic cathedral finished in 1345 after nearly 200 years of building. Restored and reopened in 2024 after a fire.", "Notre-Dame de Paris"],
+    ["Forbidden City", 116.397, 39.916, 1420, null, 1, "The palace of China's emperors for almost 500 years, with about 980 buildings.", "Forbidden City"],
+    ["Machu Picchu", -72.545, -13.163, 1450, null, 1, "An Inca royal estate high in the Andes, built for the emperor Pachacuti.", "Machu Picchu"],
+    ["Taj Mahal", 78.042, 27.175, 1653, null, 1, "A white marble tomb built by the Mughal emperor Shah Jahan for his wife Mumtaz Mahal.", "Taj Mahal"],
+    ["Suez Canal", 32.35, 30.6, 1869, null, 2, "Joined the Mediterranean to the Red Sea, so ships no longer had to sail around Africa.", "Suez Canal"],
+    ["Statue of Liberty", -74.045, 40.689, 1886, null, 1, "A gift from France to the United States, it greeted millions of immigrants arriving in New York.", "Statue of Liberty"],
+    ["Eiffel Tower", 2.295, 48.858, 1889, null, 1, "Built for the 1889 World's Fair in Paris, it was the tallest structure in the world for 41 years.", "Eiffel Tower"],
+    ["Panama Canal", -79.68, 9.08, 1914, null, 2, "Joined the Atlantic and Pacific, saving ships a voyage of about 13,000 km around South America.", "Panama Canal"],
+    ["Sydney Opera House", 151.215, -33.857, 1973, null, 2, "Its sail-shaped roofs made it one of the most famous buildings of the 20th century.", "Sydney Opera House"],
+    ["Burj Khalifa", 55.274, 25.197, 2010, null, 2, "At 828 metres, the tallest building in the world.", "Burj Khalifa"],
+  ].map(([name, lon, lat, built, gone, tier, text, wiki]) => ({ name, ll: [lon, lat], built, gone, tier, text, wiki }));
+  // The Great Wall, in stages (approximate lines): Qin and Han walls, then the Ming wall that grows from 1368 to 1644
+  const WALLS = [
+    { name: "Qin wall", from: -214, line: [[124.4, 40.1], [122.0, 41.8], [118.9, 42.1], [116.0, 41.9], [113.0, 41.6], [110.0, 41.0], [107.5, 40.8], [105.2, 37.5], [103.86, 35.38]] },
+    { name: "Han wall", from: -121, line: [[103.6, 36.1], [102.6, 37.9], [100.4, 38.9], [98.5, 39.75], [94.9, 40.3], [93.8, 40.36]] },
+    { name: "Ming wall", from: 1368, grow: 1644, line: [[119.79, 40.0], [118.0, 40.45], [117.25, 40.67], [116.57, 40.43], [116.02, 40.36], [114.9, 40.4], [113.3, 40.3], [112.0, 40.2], [111.5, 39.43], [109.73, 38.28], [107.5, 37.8], [106.25, 38.48], [104.3, 37.4], [102.6, 37.9], [100.4, 38.9], [98.22, 39.8]] },
+  ];
+  const ROUTE_STYLE = {
+    caravan: { color: "#e6c27a", width: 1.8, dash: [6, 4], traveler: "#ffd98a" },
+    sea: { color: "#8fc6ec", width: 1.6, dash: [2, 4], traveler: "#cbe9ff" },
+    road: { color: "#d9cdb8", width: 1.5, dash: [], traveler: "#fff1d6" },
+    river: { color: "#6fd0c0", width: 1.8, dash: [8, 3], traveler: "#b8fff2" },
+    rail: { color: "#e8e2d4", width: 1.6, dash: [3, 3], traveler: "#ffffff" },
+  };
+  let showRoutes = true, routeHits = [], wonderHits = [], hoveredRoute = null, openRoute = null, openWonder = null;
+  // densify each line along great circles so travelers can move smoothly
+  for (const r of ROUTES) {
+    r.dense = r.lines.map(line => {
+      const pts = [line[0]], cum = [0];
+      for (let i = 1; i < line.length; i++) {
+        const a = line[i - 1], b = line[i], d = d3.geoDistance(a, b), n = Math.max(1, Math.ceil(d / 0.02)), it = d3.geoInterpolate(a, b);
+        for (let j = 1; j <= n; j++) { pts.push(it(j / n)); cum.push(cum[cum.length - 1] + d / n); }
+      }
+      return { pts, cum, len: cum[cum.length - 1] };
+    });
+  }
+  for (const w of WALLS) w.dense = (() => { const out = [w.line[0]]; for (let i = 1; i < w.line.length; i++) { const it = d3.geoInterpolate(w.line[i - 1], w.line[i]); for (let j = 1; j <= 6; j++) out.push(it(j / 6)); } return out; })();
+  function buildRoutes() {
+    for (const r of ROUTES) { r.path = new Path2D(); d3.geoPath(projection, r.path)({ type: "MultiLineString", coordinates: r.lines }); }
+  }
+  buildRoutes();
+  routesReady = true;
+  const routesIn = (y) => ROUTES.filter(r => y >= r.from && y <= r.to);
+  function drawRoutes(y, k) {
+    if (!showRoutes || quiz) return;
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    for (const r of routesIn(y)) {
+      const st = ROUTE_STYLE[r.kind], hi = r === hoveredRoute || r === openRoute;
+      ctx.setLineDash([]); ctx.strokeStyle = "rgba(10,18,25,0.55)"; ctx.lineWidth = (st.width + 2) / k; ctx.stroke(r.path);
+      ctx.setLineDash(st.dash.map(v => v / k)); ctx.strokeStyle = hi ? C.brass : st.color;
+      ctx.globalAlpha = r.still ? 0.65 : 0.9; ctx.lineWidth = (hi ? st.width + 1.2 : st.width) / k; ctx.stroke(r.path);
+      ctx.globalAlpha = 1;
+    }
+    ctx.setLineDash([]);
+    // the Great Wall
+    for (const w of WALLS) {
+      if (y < w.from) continue;
+      let line = w.dense;
+      if (w.grow && y < w.grow) {
+        // the Ming wall grows in from both ends toward the middle
+        const f = (y - w.from) / (w.grow - w.from), n = line.length, m = Math.max(1, Math.round(f * n / 2));
+        const parts = [line.slice(0, m + 1), line.slice(n - m - 1)];
+        drawWall(parts, k, 1);
+        continue;
+      }
+      drawWall([line], k, w.name !== "Ming wall" && y >= 1368 ? 0.4 : 1);
+    }
+  }
+  function drawWall(lines, k, alpha) {
+    const p = new Path2D(); d3.geoPath(projection, p)({ type: "MultiLineString", coordinates: lines });
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = "rgba(10,18,25,0.8)"; ctx.lineWidth = 4.2 / k; ctx.stroke(p);
+    ctx.setLineDash([2.2 / k, 1.4 / k]); ctx.strokeStyle = "#d8b77a"; ctx.lineWidth = 2.6 / k; ctx.stroke(p);
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+  // wonders: a small temple icon; names show once you zoom in enough for their importance
+  function drawWonders(y, boxes, clip) {
+    if (!showRoutes || quiz) return;
+    const k = transform.k, xmin = clip ? clip[0] : 0, xmax = clip ? clip[0] + clip[2] : W;
+    const fam = getComputedStyle(document.body).fontFamily;
+    const minTier = k >= 4 ? 3 : k >= 2 ? 2 : 1;
+    for (const w of WONDERS) {
+      if (y < w.built || (w.gone != null && y > w.gone) || w.tier > minTier + (k >= 1.5 ? 1 : 0)) continue;
+      const s = llToScreen(w.ll); if (!s) continue;
+      const [sx, sy] = s;
+      if (sx < xmin + 4 || sx > xmax - 4 || sy < 4 || sy > H - 4) continue;
+      const hi = w === openWonder;
+      // pediment + columns
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = "rgba(10,18,25,0.85)"; ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = hi ? "#fff4dc" : C.brass; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = hi ? "#fff4dc" : C.brass;
+      ctx.beginPath(); ctx.moveTo(-5, -1.5); ctx.lineTo(0, -5); ctx.lineTo(5, -1.5); ctx.closePath(); ctx.fill();
+      ctx.fillRect(-4.2, -0.6, 1.5, 4.2); ctx.fillRect(-0.75, -0.6, 1.5, 4.2); ctx.fillRect(2.7, -0.6, 1.5, 4.2); ctx.fillRect(-5, 3.8, 10, 1.3);
+      ctx.restore();
+      wonderHits.push({ w, x: sx, y: sy });
+      if (w.tier <= minTier) {
+        ctx.font = `italic 500 11.5px ${fam}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        const tw = ctx.measureText(w.name).width, b = [sx + 11, sy - 8, sx + 13 + tw, sy + 8];
+        if (!boxes.some(q => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]))) {
+          boxes.push(b);
+          ctx.lineWidth = 3; ctx.strokeStyle = "rgba(10,18,25,0.85)"; ctx.strokeText(w.name, sx + 12, sy);
+          ctx.fillStyle = "#f0d9a8"; ctx.fillText(w.name, sx + 12, sy);
+        }
+        ctx.textAlign = "center";
+      }
+    }
+  }
+  function wonderAt(cx, cy) { let best = null, bd = 12; for (const h of wonderHits) { const d = Math.hypot(h.x - cx, h.y - cy); if (d < bd) { bd = d; best = h.w; } } return best; }
+  function routeAt(cx, cy) {
+    if (!showRoutes || quiz) return null;
+    const y = compare && cx > compare.x ? compare.yearB : year;
+    const bx = (cx - transform.x) / transform.k, by = (cy - transform.y) / transform.k;
+    hitCtx.lineWidth = 10 / transform.k;
+    return routesIn(y).find(r => hitCtx.isPointInStroke(r.path, bx, by)) || null;
+  }
+  function showRoute(r) {
+    closeEvent(); openRoute = r; selected = null; renderInfo();
+    cardData = { y: r.from, ll: r.lines[0][Math.floor(r.lines[0].length / 2)], t: r.name };
+    $("evKicker").textContent = { caravan: "Trade route", sea: "Sea route", road: "Road", river: "River route", rail: "Railway" }[r.kind];
+    $("evTitle").textContent = r.name;
+    $("evWhen").textContent = `${fmtS(r.from)} – ${r.to >= 2024 ? "today" : fmtS(r.to)} (approximate)`;
+    $("evText").textContent = r.text;
+    $("evSrc").textContent = "The line shows a simplified main route; real travelers used many branches.";
+    $("evJump").textContent = `Go to ${fmtS(r.from)}`; $("evJump").hidden = false; $("evSpot").hidden = true;
+    const links = $("evLinks"); links.innerHTML = "";
+    const a = document.createElement("a"); a.href = "https://en.wikipedia.org/wiki/" + encodeURIComponent(r.wiki.replace(/ /g, "_")); a.target = "_blank"; a.rel = "noopener"; a.textContent = "Read on Wikipedia ↗"; links.appendChild(a);
+    $("evCard").classList.add("show");
+    track("route_open", { name: r.name });
+    draw();
+  }
+  function showWonder(w) {
+    closeEvent(); openWonder = w; selected = null; renderInfo();
+    cardData = { y: w.built, ll: w.ll, t: w.name, spotLabel: w.name };
+    $("evKicker").textContent = w.gone != null ? "Wonder · now lost" : "Wonder";
+    $("evTitle").textContent = w.name;
+    $("evWhen").textContent = w.gone != null ? `Built ${fmtS(w.built)} · lost ${fmtS(w.gone)}` : `Built ${w.built < 0 ? "about " : ""}${fmtS(w.built)}`;
+    $("evText").textContent = w.text;
+    $("evSrc").textContent = "";
+    $("evJump").textContent = `Go to ${fmtS(w.built)}`; $("evJump").hidden = false; $("evSpot").hidden = false;
+    const links = $("evLinks"); links.innerHTML = "";
+    const a = document.createElement("a"); a.href = "https://en.wikipedia.org/wiki/" + encodeURIComponent(w.wiki.replace(/ /g, "_")); a.target = "_blank"; a.rel = "noopener"; a.textContent = "Read on Wikipedia ↗"; links.appendChild(a);
+    $("evCard").classList.add("show");
+    track("wonder_open", { name: w.name });
+    draw();
+  }
+  // travelers: dots that move along active routes, drawn on a light overlay so the map doesn't redraw every frame
+  const fx = document.createElement("canvas");
+  fx.id = "fx"; fx.setAttribute("aria-hidden", "true");
+  canvas.after(fx);
+  const fxc = fx.getContext("2d");
+  let fxRunning = false, fxClear = false;
+  sizeFx();
+  function sizeFx() { fx.width = Math.round(W * dpr); fx.height = Math.round(H * dpr); }
+  function routeTravelersOn() { return showRoutes && !quiz && !reduceMotion() && routesIn(year).some(r => !r.still); }
+  function kickFx() { if (!fxRunning && routeTravelersOn()) { fxRunning = true; requestAnimationFrame(fxFrame); } }
+  function fxFrame(ts) {
+    fxc.setTransform(dpr, 0, 0, dpr, 0, 0); fxc.clearRect(0, 0, W, H);
+    if (!routeTravelersOn() || document.hidden) { fxRunning = false; return; }
+    if (compare) { fxc.save(); fxc.beginPath(); fxc.rect(0, 0, compare.x, H); fxc.clip(); }
+    const t = ts / 1000;
+    for (const r of routesIn(year)) {
+      if (r.still) continue;
+      const st = ROUTE_STYLE[r.kind];
+      r.dense.forEach((d, li) => {
+        const n = Math.max(1, Math.min(6, Math.round(d.len / 0.22)));
+        for (let i = 0; i < n; i++) {
+          let u = ((t * 0.035 / d.len) + i / n + li * 0.37) % 1;
+          if (i % 2) u = 1 - u;
+          const target = u * d.len;
+          let lo = 0, hi = d.cum.length - 1;
+          while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (d.cum[mid] < target) lo = mid; else hi = mid; }
+          const seg = d.cum[hi] - d.cum[lo] || 1, f = (target - d.cum[lo]) / seg;
+          const ll = d3.geoInterpolate(d.pts[lo], d.pts[hi])(f);
+          const s = llToScreen(ll); if (!s) continue;
+          const g = fxc.createRadialGradient(s[0], s[1], 0, s[0], s[1], 7);
+          g.addColorStop(0, st.traveler); g.addColorStop(0.35, st.traveler + "88"); g.addColorStop(1, st.traveler + "00");
+          fxc.fillStyle = g; fxc.beginPath(); fxc.arc(s[0], s[1], 7, 0, Math.PI * 2); fxc.fill();
+          fxc.fillStyle = "#fff"; fxc.beginPath(); fxc.arc(s[0], s[1], 1.6, 0, Math.PI * 2); fxc.fill();
+        }
+      });
+    }
+    if (compare) fxc.restore();
+    requestAnimationFrame(fxFrame);
+  }
+
+  // ---------- 3D globe ----------
+  let reprojQueued = false, settleTimer = 0;
+  // while the globe moves: quick frames; 140 ms after it stops: one full-detail frame
+  function scheduleReproject() {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settleGlobe, 140);
+    if (reprojQueued) return; reprojQueued = true;
+    requestAnimationFrame(() => { reprojQueued = false; reproject(true); drawNow(); });
+  }
+  function settleGlobe() { reproject(false); drawNow(); }
+  function rotateGlobe(dx, dy) {
+    const deg = 180 / Math.PI / (globeProj.scale() * transform.k);
+    globeRot = [globeRot[0] + dx * deg, Math.max(-85, Math.min(85, globeRot[1] - dy * deg))];
+    globeProj.rotate(globeRot);
+    lastGlobeTouch = performance.now();
+  }
+  let lastGlobeTouch = 0, globeAnim = 0;
+  // fly the globe so `ll` faces the viewer at zoom k
+  function globeFly(ll, k, dur) {
+    cancelAnimationFrame(globeAnim);
+    const r0 = globeRot.slice(), k0 = transform.k;
+    let lon1 = -ll[0];
+    while (lon1 - r0[0] > 180) lon1 -= 360;
+    while (lon1 - r0[0] < -180) lon1 += 360;
+    const r1 = [lon1, Math.max(-85, Math.min(85, -ll[1]))], k1 = Math.max(1, Math.min(40, k));
+    const t0 = performance.now(), D = reduceMotion() ? 0 : dur;
+    const step = (ts) => {
+      const f = D ? Math.min(1, (ts - t0) / D) : 1, e = f < 0.5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2;
+      // ease out of the old zoom a little mid-flight so long hops feel like a fly-over
+      const hop = Math.min(1, d3.geoDistance(ll, [-r0[0], -r0[1]]) / 1.2), dip = 1 - 0.45 * hop * Math.sin(Math.PI * e);
+      globeRot = [r0[0] + (r1[0] - r0[0]) * e, r0[1] + (r1[1] - r0[1]) * e];
+      globeProj.rotate(globeRot);
+      const kk = Math.max(1, (k0 + (k1 - k0) * e) * dip);
+      transform = globeCentered(kk); canvas.__zoom = transform;
+      if (f < 1) { reproject(true); drawNow(); globeAnim = requestAnimationFrame(step); }
+      else { settleGlobe(); scheduleHash && scheduleHash(); }
+    };
+    globeAnim = requestAnimationFrame(step);
+  }
+  // every camera move goes through here: flat maps use d3-zoom; the globe turns to face the same spot
+  function setView(t, dur, cyHint) {
+    if (!globeOn) { (reduceMotion() || !dur ? sel : sel.transition().duration(dur)).call(zoom.transform, t); return; }
+    const cy = cyHint ?? viewCenterY();
+    const ll = projection.invert([(W / 2 - t.x) / t.k, (cy - t.y) / t.k]);
+    if (ll && isFinite(ll[0])) globeFly(ll, t.k, dur || 0);
+  }
+  function setGlobe(on, keepView) {
+    if (on === globeOn) return;
+    const center = screenToLL(W / 2, viewCenterY()), k = transform.k;
+    globeOn = on;
+    projection = on ? globeProj : flatProj;
+    if (on && center) globeRot = [-center[0], Math.max(-60, Math.min(60, -center[1]))];
+    $("globeBtn").setAttribute("aria-pressed", on ? "true" : "false");
+    $("globeBtn").textContent = on ? "◐ Flat map" : "◐ Globe";
+    document.body.classList.toggle("globe", on);
+    resize();
+    if (on) { transform = globeCentered(Math.min(k, 6)); canvas.__zoom = transform; reproject(); }
+    else if (center) { transform = d3.zoomIdentity; canvas.__zoom = transform; if (!keepView) flyTo(center, Math.max(1, k), 0); }
+    draw(); writeHash && writeHash();
+    track("globe_toggle", { on });
+  }
+  function drawAtmosphere() {
+    const [cx, cy] = projection.translate(), r = projection.scale() * transform.k;
+    const sx = cx * transform.k + transform.x, sy = cy * transform.k + transform.y;
+    const g = ctx.createRadialGradient(sx, sy, r * 0.96, sx, sy, r * 1.12);
+    g.addColorStop(0, "rgba(120,170,220,0.28)"); g.addColorStop(1, "rgba(120,170,220,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r * 1.12, 0, Math.PI * 2); ctx.fill();
+  }
 
   // hit testing in base coordinates
   const hitCtx = document.createElement("canvas").getContext("2d");
@@ -1856,6 +2439,10 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     const ll = screenToLL(e.clientX, e.clientY);
     const eh = eventAt(e.clientX, e.clientY);
     if (eh) { showEvent(eh.e); return; }
+    const wh = wonderAt(e.clientX, e.clientY);
+    if (wh) { showWonder(wh); return; }
+    const rr = routeAt(e.clientX, e.clientY);
+    if (rr) { showRoute(rr); return; }
     const ch = cityAt(e.clientX, e.clientY);
     if (ch) { openSpot(ch.c.ll, ch.name); return; }
     const lh = !pickMode && landAt(e.clientX, e.clientY);
@@ -1890,6 +2477,18 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
       if (eh) {
         if (hovered) { hovered = null; draw(); }
         tip.textContent = `${evYearText(eh.e)} · ${eh.e.t}`;
+        tip.style.display = "block";
+        tip.style.left = Math.min(W - tip.offsetWidth - 8, lastMove.clientX + 14) + "px";
+        tip.style.top = (lastMove.clientY + 14) + "px";
+        canvas.style.cursor = "pointer";
+        return;
+      }
+      const wh = wonderAt(lastMove.clientX, lastMove.clientY);
+      const rr = wh ? null : routeAt(lastMove.clientX, lastMove.clientY);
+      if (rr !== hoveredRoute) { hoveredRoute = rr; draw(); }
+      if (wh || rr) {
+        if (hovered) { hovered = null; draw(); }
+        tip.textContent = wh ? `${wh.name} · built ${fmtS(wh.built)}` : `${rr.name} · ${fmtS(rr.from)} – ${rr.to >= 2024 ? "today" : fmtS(rr.to)}`;
         tip.style.display = "block";
         tip.style.left = Math.min(W - tip.offsetWidth - 8, lastMove.clientX + 14) + "px";
         tip.style.top = (lastMove.clientY + 14) + "px";
@@ -1998,9 +2597,9 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     ensure(o);
     const [[a, b], [c, d]] = o.bounds;
     const k = Math.max(1, Math.min(40, 0.75 / Math.max((c - a) / W, (d - b) / H)));
+    if (globeOn) { const gb = d3.geoBounds(o.f), span = Math.max(gb[1][0] - gb[0][0], gb[1][1] - gb[0][1], 1); globeFly(d3.geoCentroid(o.f), Math.max(1, Math.min(40, 95 / span)), 900); return; }
     const t = d3.zoomIdentity.translate(W / 2, H / 2 - 40).scale(k).translate(-(a + c) / 2, -(b + d) / 2);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    (reduce ? sel : sel.transition().duration(900)).call(zoom.transform, t);
+    setView(t, 900);
   }
 
   $("searchForm").addEventListener("submit", (e) => {
@@ -2044,6 +2643,92 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
   // =====================================================================
   const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- lifetime lens ----------
+  var life = null;
+  const LIFE_PRESETS = [
+    ["A grandparent", 1945, null], ["Someone born in 1900", 1900, null], ["Cleopatra", -69, -30], ["Genghis Khan", 1162, 1227],
+    ["Marco Polo", 1254, 1324], ["Leonardo da Vinci", 1452, 1519], ["Queen Victoria", 1819, 1901], ["Albert Einstein", 1879, 1955],
+  ];
+  $("lifePresets").innerHTML = LIFE_PRESETS.map(([n, a, b], i) => `<button type="button" data-life="${i}">${esc(n)} <span class="muted">${esc(fmtS(a))}${b != null ? "–" + esc(fmtS(b)) : ""}</span></button>`).join("");
+  $("lifePresets").querySelectorAll("[data-life]").forEach(btn => btn.onclick = () => {
+    const [n, a, b] = LIFE_PRESETS[+btn.dataset.life];
+    startLifetime(/^A |^Someone/.test(n) ? n.replace(/^A /, "a ").replace(/^Someone/, "someone") : n, a, b ?? MAX_Y, true);
+  });
+  $("lifeForm").onsubmit = (e) => {
+    e.preventDefault();
+    const born = parseInt($("lifeBorn").value, 10); if (!isFinite(born)) return;
+    let end = parseInt($("lifeEnd").value, 10);
+    if (!isFinite(end)) end = born >= 1925 ? MAX_Y : Math.min(MAX_Y, born + 80);
+    startLifetime($("lifeName").value.trim(), born, end, false);
+  };
+  const ageAt = (y, born) => y - born - (born < 0 && y > 0 ? 1 : 0);
+  function lifeLabel(name) { return name || "This life"; }
+  function startLifetime(name, born, end, famous) {
+    born = Math.max(MIN_Y, Math.min(MAX_Y, born | 0)); end = Math.max(born + 1, Math.min(MAX_Y, end | 0));
+    document.querySelectorAll("dialog[open]").forEach(d => d.close());
+    pause(); stopTour(); exitQuiz(true); closeSpot();
+    life = { name, born, end, famous };
+    setYear(born, 1);
+    $("lifeHud").hidden = false; $("lifeHudName").textContent = lifeLabel(name);
+    updateLifeHud();
+    if (soundOn) setDrone(true);
+    const yrs = ageAt(end, born), dur = Math.max(9000, Math.min(32000, yrs * 260));
+    track("lifetime_start", { years: yrs, famous: !!famous });
+    animYear(end, dur, () => { if (!life) return; finishLifetime(); });
+  }
+  function updateLifeHud() {
+    if (!life) return;
+    $("lifeHudAge").textContent = `age ${Math.max(0, ageAt(year, life.born))}`;
+    $("lifeHudYear").textContent = fmtS(year);
+  }
+  function stopLifetime() {
+    cancelAnimationFrame(tourAnim);
+    life = null; $("lifeHud").hidden = true;
+    if (soundOn && !playing) setDrone(false);
+  }
+  $("lifeStop").onclick = stopLifetime;
+  function finishLifetime() {
+    const L = life; stopLifetime(); if (!L) return;
+    const who = L.name || "this person";
+    const nThen = counts[L.born - MIN_Y], nNow = counts[L.end - MIN_Y];
+    const fell = [], rose = [];
+    for (const [name, sp] of spans) {
+      if (name.startsWith("(") || sp.rows[0].rel) continue;
+      const peak = Math.max(...sp.rows.map(o => +o.p.Area || 0));
+      if (sp.to >= L.born && sp.to < L.end && sp.from < L.born) fell.push({ name, y: sp.to + 1, peak });
+      if (sp.from > L.born && sp.from <= L.end) rose.push({ name, y: sp.from, peak });
+    }
+    fell.sort((a, b) => b.peak - a.peak); rose.sort((a, b) => b.peak - a.peak);
+    const lived = (events || []).filter(e => e.cur && e.y > L.born && e.y <= L.end);
+    // spread the picks across the lifetime: the most notable event in each slice
+    const slices = 6, picks = [];
+    for (let i = 0; i < slices; i++) {
+      const a = L.born + (L.end - L.born) * i / slices, b = L.born + (L.end - L.born) * (i + 1) / slices;
+      const inSlice = lived.filter(e => e.y > a && e.y <= b);
+      if (inSlice.length) picks.push(inSlice[Math.floor(inSlice.length / 2)]);
+    }
+    const li = (arr, f) => arr.length ? `<ul>${arr.map(f).join("")}</ul>` : `<p class="muted">None on the map in these years.</p>`;
+    const yrs = ageAt(L.end, L.born);
+    $("lifeSumKicker").textContent = `Lifetime lens · ${fmtS(L.born)} – ${L.end >= MAX_Y && !L.famous ? "today" : fmtS(L.end)}`;
+    $("lifeSumTitle").textContent = L.name ? `${L.name}'s world` : "One lifetime";
+    $("lifeSumBody").innerHTML = `
+      <div class="life-stats">
+        <div><b>${yrs}</b><span>years</span></div>
+        <div><b>${nThen}</b><span>states on the map when ${esc(who)} ${L.famous ? "was born" : "arrived"}</span></div>
+        <div><b>${nNow}</b><span>states by ${esc(fmtS(L.end))}</span></div>
+      </div>
+      <div class="life-cols">
+        <div><h3>Gone from the map</h3>${li(fell.slice(0, 6), r => `<li>${esc(r.name)} <span class="yr">· ${esc(fmtS(r.y))}</span></li>`)}</div>
+        <div><h3>New on the map</h3>${li(rose.slice(0, 6), r => `<li>${esc(r.name)} <span class="yr">· ${esc(fmtS(r.y))}</span></li>`)}</div>
+      </div>
+      ${picks.length ? `<h3 style="margin:16px 0 6px;font-size:14px">Lived through</h3><ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.55">${picks.map(e => `<li><span class="yr" style="color:var(--muted)">${esc(fmtS(e.y))}, age ${ageAt(e.y, L.born)}:</span> ${esc(e.t)}</li>`).join("")}</ul>` : ""}
+      <p class="muted" style="font-size:12px;margin-top:12px">"States" counts every polity in the Cliopatria dataset, including kingdoms, empires and tribal confederations. The border data runs to 2024.</p>`;
+    $("lifeReplay").onclick = () => startLifetime(L.name, L.born, L.end, L.famous);
+    $("lifeCopy").onclick = () => { const u = "https://whoruled.earth/#y" + enc(L.born, 0); try { navigator.clipboard.writeText(u); toast("Link copied"); } catch (e) { toast(u, 5000); } };
+    $("dlg-lifesum").showModal();
+  }
+
   const yrs = (a, b) => (a === b ? fmtS(a) : a < 0 && b < 0 ? `${-a}–${-b} BCE` : a > 0 && b > 0 ? `${a}–${b} CE` : `${fmtS(a)} – ${fmtS(b)}`);
   const fmtLL = ([lon, lat]) => `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? "E" : "W"}`;
   const store = {
@@ -2061,7 +2746,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     return ll;
   }
   function llToScreen(ll) {
-    const p = projection(ll);
+    const p = projVis(ll);
     return p ? [p[0] * transform.k + transform.x, p[1] * transform.k + transform.y] : null;
   }
   function viewCenterY(extraBottom) {
@@ -2069,6 +2754,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     return Math.max(140, (H - dockH) / 2 + 30);
   }
   function flyTo(ll, k, dur = 1200, cy) {
+    if (globeOn) { globeFly(ll, k, dur); return; }
     const p = projection(ll); if (!p) return;
     const kk = Math.max(1, Math.min(40, k));
     const t = d3.zoomIdentity.translate(W / 2, cy ?? viewCenterY()).scale(kk).translate(-p[0], -p[1]);
@@ -2503,8 +3189,9 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     const panelH = $("quiz").offsetHeight + 24;
     const availH = Math.max(160, H - panelH);
     const k = Math.max(1, Math.min(7, 0.42 / Math.max((c - a) / W, (d - b) / availH)));
+    if (globeOn) { const gb = d3.geoBounds(o.f), span = Math.max(gb[1][0] - gb[0][0], gb[1][1] - gb[0][1], 1); globeFly(d3.geoCentroid(o.f), Math.max(1, Math.min(7, 60 / span)), 900); return; }
     const t = d3.zoomIdentity.translate(W / 2, Math.max(90, availH / 2)).scale(k).translate(-(a + c) / 2, -(b + d) / 2);
-    (reduceMotion() ? sel : sel.transition().duration(900)).call(zoom.transform, t);
+    setView(t, 900);
   }
   function showRound() {
     const r = quiz.rounds[quiz.i];
@@ -2716,7 +3403,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     <p>${esc(t.blurb)}</p><button type="button" class="primary" data-journey="${i}">Start</button></div>`).join("");
   $("journeyList").querySelectorAll("[data-journey]").forEach(b => b.onclick = () => { $("dlg-journeys").close(); startTour(+b.dataset.journey, true); });
   function rulerAtLL(ll) {
-    const p = projection(ll); if (!p) return null;
+    const p = projVis(ll); if (!p) return null;
     let best = null;
     for (const o of visible) {
       if (o.rel || !o.path) continue;
@@ -3005,23 +3692,25 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
   const dec = (t) => t == null ? null : (t[0] === "m" ? -1 : 1) * parseFloat(t.replace(/^m/, "").replace("p", "."));
   function hashString() {
     let h = "y" + enc(year, 0);
-    if (transform.k > 1.05) {
-      const ll = screenToLL(W / 2, viewCenterY());
-      if (ll) h += "x" + enc(ll[0], 2) + "l" + enc(ll[1], 2) + "z" + enc(transform.k * projection.scale() / REF_SCALE, 2);
+    if (transform.k > 1.05 || globeOn) {
+      const ll = globeOn ? [-globeRot[0], -globeRot[1]] : screenToLL(W / 2, viewCenterY());
+      if (ll) h += "x" + enc(ll[0], 2) + "l" + enc(ll[1], 2) + "z" + enc(globeOn ? transform.k : transform.k * projection.scale() / REF_SCALE, 2);
     }
     if (compare) h += "c" + enc(compare.yearB, 0);
     if (selected && !selected.rel) h += "s" + slugify(selected.name);
+    if (globeOn) h += "g";
     return h;
   }
   function parseHash(h) {
     let m = /^#y(-?\d+)$/.exec(h);
     if (m) return { y: +m[1] };
-    m = /^#y(m?\d+)(?:x(m?[\dp]+)l(m?[\dp]+)z([\dp]+))?(?:c(m?\d+))?(?:s([A-Za-z0-9-]+))?$/.exec(h);
+    m = /^#y(m?\d+)(?:x(m?[\dp]+)l(m?[\dp]+)z([\dp]+))?(?:c(m?\d+))?(?:s([A-Za-z0-9-]+))?(g)?$/.exec(h);
     if (!m) return null;
-    return { y: dec(m[1]), lon: dec(m[2]), lat: dec(m[3]), z: dec(m[4]), cmp: dec(m[5]), sel: m[6] || null };
+    return { y: dec(m[1]), lon: dec(m[2]), lat: dec(m[3]), z: dec(m[4]), cmp: dec(m[5]), sel: m[6] || null, globe: !!m[7] };
   }
   function applyHash(st, animate) {
     if (!st) return false;
+    if (st.globe !== globeOn) setGlobe(!!st.globe, true);
     if (st.cmp != null && !compare) setCompare(true, st.cmp); else if (st.cmp != null) setCompareYear(st.cmp);
     setYear(st.y, 1);
     if (st.sel) {
@@ -3029,7 +3718,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
       const row = name && spans.get(name).rows.find(r => r.from <= year && year <= r.to);
       selected = row ? ensure(row) : null; lastClickLL = null; renderInfo();
     }
-    if (st.lon != null && st.lat != null && st.z) flyTo([st.lon, st.lat], st.z * REF_SCALE / projection.scale(), animate ? 800 : 0);
+    if (st.lon != null && st.lat != null && st.z) flyTo([st.lon, st.lat], globeOn ? st.z : st.z * REF_SCALE / projection.scale(), animate ? 800 : 0);
     else if (st.sel && selected && !animate) zoomTo(selected);
     draw();
     return true;
@@ -3129,6 +3818,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     track("record_done", { seconds: Math.round((performance.now() - r.started) / 1000) });
   }
   $("recBtn").onclick = () => rec ? stopRecording() : startRecording();
+  $("globeBtn").onclick = () => setGlobe(!globeOn);
   $("clipClose").onclick = () => { $("clipPanel").classList.remove("show"); $("clipVideo").pause(); };
 
   // ---------- shareable state in the hash ----------
@@ -3148,13 +3838,16 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     if (e.target.tagName === "DIALOG") e.target.close(); // click on the backdrop
   });
   const crumb = $("crumbNote");
-  if (!window.wreConsent.get()) setTimeout(() => crumb.classList.add("show"), 1200);
-  const decide = (v) => { crumb.classList.remove("show"); window.wreConsent.set(v); };
+  // Google Analytics is opt-in only: the note opens from the footer link, never on its own
+  const crumbLink = $("crumbLink");
+  const syncCrumbLink = () => { crumbLink.textContent = window.wreConsent.get() === "yes" ? "Analytics: on" : "Analytics: off"; };
+  syncCrumbLink();
+  crumbLink.onclick = () => crumb.classList.toggle("show");
+  const decide = (v) => { crumb.classList.remove("show"); window.wreConsent.set(v); syncCrumbLink(); };
   $("crumbOk").onclick = () => decide("yes");
   $("crumbNo").onclick = () => decide("no");
-  $("crumbX").onclick = () => decide("no");
+  $("crumbX").onclick = () => crumb.classList.remove("show");
   $("resetConsent").onclick = () => {
-    window.wreConsent.clear();
     document.querySelectorAll("dialog[open]").forEach(d => d.close());
     crumb.classList.add("show");
   };
@@ -3182,6 +3875,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
 
   $("showCities").addEventListener("change", (e) => { showCities = e.target.checked; draw(); });
   $("showWater").addEventListener("change", (e) => { showWater = e.target.checked; draw(); });
+  $("showRoutes").addEventListener("change", (e) => { showRoutes = e.target.checked; if (!showRoutes) { openRoute = openWonder = hoveredRoute = null; } draw(); });
 
   // ----- event card -----
   const evSummaryCache = new Map();
@@ -3212,7 +3906,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
       }, () => { evSummaryCache.delete(key); if (openEvent === e) $("evSrc").textContent = "Couldn't load a summary from Wikipedia."; });
     } else if (!e.d) $("evSrc").textContent = "";
   }
-  function closeEvent() { openEvent = null; openLand = null; openDisputed = null; openRel = null; cardData = null; $("evCard").classList.remove("show"); draw(); }
+  function closeEvent() { openEvent = null; openLand = null; openDisputed = null; openRel = null; openRoute = null; openWonder = null; cardData = null; $("evCard").classList.remove("show"); draw(); }
   $("evClose").onclick = closeEvent;
   $("evJump").onclick = () => { const e = cardData; if (!e) return; pause(); tourHold(); setYear(Math.max(MIN_Y, Math.min(MAX_Y, e.y)), 1); if (e.ll) flyTo(e.ll, Math.max(transform.k, 4)); writeHash(); };
   $("evSpot").onclick = () => { const e = cardData; if (!e || !e.ll) return; closeEvent(); openSpot(e.ll, e.spotLabel || e.t); };
