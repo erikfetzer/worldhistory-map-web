@@ -1189,7 +1189,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     for (let i = lo; i < events.length && events[i].y <= y + 60; i++) {
       const e = events[i], d = Math.abs(e.y - y), w = evWindow(e.y);
       if (d > w || !evCats[e.cat]) continue;
-      out.push({ e, d, w, score: e.imp * (1 - 0.5 * d / w) });
+      out.push({ e, d, w, score: (e.pink ? 1e6 : e.imp) * (1 - 0.5 * d / w) });
     }
     out.sort((a, b) => b.score - a.score);
     return out;
@@ -1197,7 +1197,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
   function drawEvents(y, boxes, clip) {
     if (!showEvents || !events || quiz) return;
     const k = transform.k, list = eventsNear(y);
-    const limit = Math.min(50, Math.round(3.5 * Math.pow(k, 1.15)));
+    const limit = Math.min(60, Math.round(8 * Math.pow(k, 1.1)));
     const family = getComputedStyle(document.body).fontFamily;
     const xmin = clip ? clip[0] : 0, xmax = clip ? clip[0] + clip[2] : W;
     const hit = (b) => boxes.some(q => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]));
@@ -1205,7 +1205,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
     ctx.textBaseline = "middle";
     let shown = 0;
     for (const { e, d, w } of list) {
-      if (shown >= limit) break;
+      if (shown >= limit && !e.pink) break;
       const pt = projVis(e.ll); if (!pt) continue;
       const sx = pt[0] * k + transform.x, sy = pt[1] * k + transform.y;
       if (sx < xmin + 4 || sx > xmax - 4 || sy < 4 || sy > H - 4) continue;
@@ -1217,7 +1217,7 @@ body.quiz-mode .top, body.quiz-mode .dock, body.quiz-mode #info, body.quiz-mode 
       let b = [sx - sz - 1, sy - hh, sx + sz + 5 + tw + 2, sy + hh], align = "left", withLabel = true;
       if (hit(b) || b[2] > xmax) {
         b = [sx - sz - 5 - tw - 2, sy - hh, sx + sz + 1, sy + hh]; align = "right";
-        if (hit(b) || b[0] < xmin) { withLabel = false; b = [sx - sz - 1, sy - sz - 1, sx + sz + 1, sy + sz + 1]; if (hit(b)) continue; }
+        if (hit(b) || b[0] < xmin) { withLabel = false; b = [sx - sz - 1, sy - sz - 1, sx + sz + 1, sy + sz + 1]; if (hit(b) && !e.pink) continue; }
       }
       boxes.push(b); shown++;
       const alpha = 1 - 0.55 * (d / w);
